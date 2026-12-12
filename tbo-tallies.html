@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TBO Awards tallies</title>
+<style>
+  body { font: 14px sans-serif; margin: 16px; color: #111; }
+  table { border-collapse: collapse; margin: 8px 0 24px; min-width: 640px; }
+  th, td { border: 1px solid #ccc; padding: 4px 10px; text-align: left; }
+  td:nth-child(n+3), th:nth-child(n+3) { text-align: right; }
+  th { background: #eee; }
+  h2 small, h1 small { color: #888; font-weight: normal; }
+</style>
+</head>
+<body>
+<h1>TBO Awards tallies <small id="ts"></small></h1>
+<button id="refresh">Refresh</button>
+<div id="out">Loading…</div>
+<script>
+const BASE = "https://tboawardsvote.com/api/apps/6ad5a09c25eaa1b854772417/entities";
+const CATS = {
+  "voting.movie.2": "Actress of the Year (Movies)",
+  "voting.movie.0": "Thai Movie of the Year",
+  "voting.movie.6": "Ensemble Cast of the Year (Movies)",
+  "voting.series.3": "Girl Love Series of the Year",
+  "voting.series.4": "Couple of the Year",
+  "voting.series.6": "Series Actress of the Year 2026",
+  "voting.series.8": "Outstanding Thai Series on the Global Stage",
+  "voting.series.9": "Outstanding Rising Star Award",
+};
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const fmt = (n) => n.toLocaleString("en-US");
+
+async function load() {
+  const out = document.getElementById("out");
+  out.textContent = "Loading…";
+  try {
+    const [cands, boards] = await Promise.all([
+      fetch(`${BASE}/VoteCandidate?limit=1000`).then((r) => r.json()),
+      fetch(`${BASE}/VoteBoard`).then((r) => r.json()),
+    ]);
+    const t = boards[0].tallies || {};
+    const f = boards[0].free_tallies || {};
+    const byCat = {};
+    for (const c of cands) {
+      if (!CATS[c.category]) continue;
+      const tally = t[c.id] || 0;
+      const free = f[c.id] || 0;
+      const name = [c.work_name_en || c.work_name, c.person_name_en || c.person_name].filter(Boolean).join(" - ");
+      (byCat[c.category] ||= []).push({ name, tally, free, total: tally + free });
+    }
+    out.innerHTML = Object.keys(CATS).map((key) => {
+      const rows = (byCat[key] || []).sort((a, b) => b.total - a.total);
+      return `<h2>${esc(CATS[key])} <small>(${key})</small></h2><table><thead><tr>` +
+        "<th>#</th><th>Nominee</th><th>Tally</th><th>Free Tally</th><th>Total</th></tr></thead><tbody>" +
+        rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.name)}</td><td>${fmt(r.tally)}</td>` +
+          `<td>${fmt(r.free)}</td><td><b>${fmt(r.total)}</b></td></tr>`).join("") +
+        "</tbody></table>";
+    }).join("");
+    document.getElementById("ts").textContent = new Date().toLocaleString();
+  } catch (e) {
+    out.textContent = "Failed to load: " + e;
+  }
+}
+document.getElementById("refresh").onclick = load;
+load();
+</script>
+</body>
+</html>
