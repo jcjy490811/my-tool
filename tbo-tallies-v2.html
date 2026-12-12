@@ -7,7 +7,11 @@
 <title>TBO Awards tallies</title>
 
 <style>
-  body { font: 14px sans-serif; margin: 16px; color: #111; }
+  body {
+    font: 14px sans-serif;
+    margin: 16px;
+    color: #111;
+  }
 
   button {
     padding: 7px 16px;
@@ -28,20 +32,67 @@
 
   th, td {
     border: 1px solid #ccc;
-    padding: 5px 10px;
+    padding: 6px 10px;
     text-align: left;
+    white-space: nowrap;
   }
 
-  td:nth-child(n+3), th:nth-child(n+3) {
+  td:nth-child(n+3),
+  th:nth-child(n+3) {
     text-align: right;
   }
 
-  th { background: #eee; }
-  h2 small, h1 small { color: #888; font-weight: normal; }
+  th {
+    background: #eee;
+  }
+
+  h2 small, h1 small {
+    color: #888;
+    font-weight: normal;
+  }
+
   .positive { color: green; }
   .negative { color: red; }
-  .meta { color: #777; margin: 5px 0 12px; }
-  .table-wrap { overflow-x: auto; }
+
+  .meta {
+    color: #777;
+    margin: 5px 0 12px;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+  }
+
+  /* Hourly column groups */
+  .hour-group {
+    text-align: center !important;
+    border-left: 3px solid #888 !important;
+    background: #e5e5e5;
+  }
+
+  .hour-sub {
+    border-left: 3px solid #888 !important;
+  }
+
+  .hour-start {
+    border-left: 3px solid #888 !important;
+  }
+
+  .hour-current {
+    background: #fff8df;
+  }
+
+  .hour-current.hour-group {
+    background: #f5e9bd;
+  }
+
+  .nominee-column {
+    min-width: 210px;
+  }
+
+  .rank-column {
+    min-width: 35px;
+  }
 </style>
 </head>
 
@@ -176,7 +227,7 @@ async function getLiveData() {
 }
 
 function findPrevious(row, oldRows) {
-  return oldRows.find(p =>
+  return (oldRows || []).find(p =>
     row.id != null && p.id != null
       ? String(row.id) === String(p.id)
       : p.name === row.name
@@ -195,6 +246,128 @@ function formatDelta(n) {
   return `<span class="${cls}">${n > 0 ? "+" : ""}${fmt(n)}</span>`;
 }
 
+/* Render Hourly table with one column group per hour */
+function renderHourlyCategory(key, liveData, hourlySnapshots, currentHour) {
+  const rows = (liveData[key] || [])
+    .slice()
+    .sort((a, b) => b.total - a.total);
+
+  const groups = [
+    ...hourlySnapshots.map(snapshot => ({
+      label: snapshot.hour + ":00",
+      data: snapshot.data,
+      current: false
+    })),
+    {
+      label: currentHour + ":00 (Live)",
+      data: liveData,
+      current: true
+    }
+  ];
+
+  return `
+    <h2>${esc(CATS[key])} <small>(${esc(key)})</small></h2>
+    <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th rowspan="2" class="rank-column">#</th>
+          <th rowspan="2" class="nominee-column">Nominee</th>
+          ${groups.map(g => `
+            <th colspan="3"
+                class="hour-group ${g.current ? "hour-current" : ""}">
+              ${esc(g.label)}
+            </th>
+          `).join("")}
+        </tr>
+        <tr>
+          ${groups.map(g => `
+            <th class="hour-sub ${g.current ? "hour-current" : ""}">Tally</th>
+            <th class="${g.current ? "hour-current" : ""}">Free</th>
+            <th class="${g.current ? "hour-current" : ""}">Total</th>
+          `).join("")}
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map((r, i) => `
+          <tr>
+            <td>${i + 1}</td>
+            <td>${esc(r.name)}</td>
+            ${groups.map(g => {
+              const old = findPrevious(r, g.data?.[key] || []);
+              const isCurrent = g.current;
+
+              if (!old) {
+                return `
+                  <td class="hour-start ${isCurrent ? "hour-current" : ""}">—</td>
+                  <td class="${isCurrent ? "hour-current" : ""}">—</td>
+                  <td class="${isCurrent ? "hour-current" : ""}">—</td>
+                `;
+              }
+
+              return `
+                <td class="hour-start ${isCurrent ? "hour-current" : ""}">${fmt(old.tally)}</td>
+                <td class="${isCurrent ? "hour-current" : ""}">${fmt(old.free)}</td>
+                <td class="${isCurrent ? "hour-current" : ""}"><b>${fmt(old.total)}</b></td>
+              `;
+            }).join("")}
+          </tr>
+        `).join("")}
+      </tbody>
+    </table>
+    </div>
+  `;
+}
+
+/* Render Daily table - retain original layout and comparison */
+function renderDailyCategory(key, liveData, previousSnapshot) {
+  const rows = (liveData[key] || []).map(row => {
+    const oldRows = previousSnapshot?.[key] || [];
+    const old = findPrevious(row, oldRows);
+
+    return {
+      ...row,
+      deltaTally: delta(row.tally, old?.tally),
+      deltaFree: delta(row.free, old?.free),
+      deltaTotal: delta(row.total, old?.total)
+    };
+  }).sort((a, b) => b.total - a.total);
+
+  return `
+    <h2>${esc(CATS[key])} <small>(${esc(key)})</small></h2>
+    <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Nominee</th>
+          <th>Tally</th>
+          <th>Δ Tally</th>
+          <th>Free Tally</th>
+          <th>Δ Free</th>
+          <th>Total</th>
+          <th>Δ Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map((r, i) => `
+          <tr>
+            <td>${i + 1}</td>
+            <td>${esc(r.name)}</td>
+            <td>${fmt(r.tally)}</td>
+            <td>${formatDelta(r.deltaTally)}</td>
+            <td>${fmt(r.free)}</td>
+            <td>${formatDelta(r.deltaFree)}</td>
+            <td><b>${fmt(r.total)}</b></td>
+            <td>${formatDelta(r.deltaTotal)}</td>
+          </tr>
+        `).join("")}
+      </tbody>
+    </table>
+    </div>
+  `;
+}
+
 async function load() {
   const out = document.getElementById("out");
   const status = document.getElementById("status");
@@ -203,15 +376,12 @@ async function load() {
   status.textContent = "";
 
   try {
-    // Current data always comes directly from the live API.
     const [liveData, index] = await Promise.all([
       getLiveData(),
       getJSON(INDEX_URL)
     ]);
 
     const chinaNow = chinaDateParts();
-    let previousSnapshot = null;
-    let comparisonLabel = "";
 
     if (currentMode === "hourly") {
       const files = (index.hourlyFiles || [])
@@ -222,82 +392,50 @@ async function load() {
         })
         .sort();
 
-      // Compare with the latest completed hourly snapshot.
-      if (files.length) {
-        const filename = files[files.length - 1];
-        previousSnapshot = await getJSON(
-          `./data/hourly/${filename}`
-        );
-        comparisonLabel = `Compared with ${filename.replace(".json", "")}`;
-      } else {
-        comparisonLabel = "No previous hourly snapshot yet";
-      }
+      // Load all available completed hourly snapshots.
+      const hourlySnapshots = await Promise.all(
+        files.map(async filename => ({
+          hour: filename.slice(11, 13),
+          data: await getJSON(`./data/hourly/${filename}`)
+        }))
+      );
+
+      status.textContent =
+        `Live API data | China date: ${chinaNow.date} | ` +
+        `${hourlySnapshots.length} historical hour(s) + current live data`;
+
+      out.innerHTML = Object.keys(CATS).map(key =>
+        renderHourlyCategory(
+          key,
+          liveData,
+          hourlySnapshots,
+          chinaNow.hour
+        )
+      ).join("");
 
     } else {
-      // Compare live data with yesterday's final daily snapshot.
+      // Daily comparison: live data versus yesterday's snapshot.
       const yesterday = previousDate(chinaNow.date);
       const filename = `${yesterday}.json`;
+      let previousSnapshot = null;
 
       if ((index.dailyFiles || []).includes(filename)) {
         previousSnapshot = await getJSON(
           `./data/daily/${filename}`
         );
-        comparisonLabel = `Compared with ${yesterday}`;
-      } else {
-        comparisonLabel = `No daily snapshot available for ${yesterday}`;
       }
+
+      const comparisonLabel = previousSnapshot
+        ? `Compared with ${yesterday}`
+        : `No daily snapshot available for ${yesterday}`;
+
+      status.textContent =
+        `Live API data | China date: ${chinaNow.date} | ${comparisonLabel}`;
+
+      out.innerHTML = Object.keys(CATS).map(key =>
+        renderDailyCategory(key, liveData, previousSnapshot)
+      ).join("");
     }
-
-    status.textContent =
-      `Live API data | China date: ${chinaNow.date} | ${comparisonLabel}`;
-
-    out.innerHTML = Object.keys(CATS).map(key => {
-      const rows = (liveData[key] || []).map(row => {
-        const oldRows = previousSnapshot?.[key] || [];
-        const old = findPrevious(row, oldRows);
-
-        return {
-          ...row,
-          deltaTally: delta(row.tally, old?.tally),
-          deltaFree: delta(row.free, old?.free),
-          deltaTotal: delta(row.total, old?.total)
-        };
-      }).sort((a, b) => b.total - a.total);
-
-      return `
-        <h2>${esc(CATS[key])} <small>(${esc(key)})</small></h2>
-        <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Nominee</th>
-              <th>Tally</th>
-              <th>Δ Tally</th>
-              <th>Free Tally</th>
-              <th>Δ Free</th>
-              <th>Total</th>
-              <th>Δ Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rows.map((r, i) => `
-              <tr>
-                <td>${i + 1}</td>
-                <td>${esc(r.name)}</td>
-                <td>${fmt(r.tally)}</td>
-                <td>${formatDelta(r.deltaTally)}</td>
-                <td>${fmt(r.free)}</td>
-                <td>${formatDelta(r.deltaFree)}</td>
-                <td><b>${fmt(r.total)}</b></td>
-                <td>${formatDelta(r.deltaTotal)}</td>
-              </tr>
-            `).join("")}
-          </tbody>
-        </table>
-        </div>
-      `;
-    }).join("");
 
     document.getElementById("ts").textContent =
       "Live: " + new Date().toLocaleString();
