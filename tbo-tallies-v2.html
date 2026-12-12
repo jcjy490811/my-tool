@@ -1,1 +1,312 @@
 
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TBO Awards tallies</title>
+
+<style>
+  body {
+    font: 14px sans-serif;
+    margin: 16px;
+    color: #111;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin: 16px 0;
+  }
+
+  .tabs button {
+    padding: 8px 20px;
+    border: 1px solid #ccc;
+    background: #f5f5f5;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+
+  .tabs button.active {
+    background: #222;
+    color: white;
+    border-color: #222;
+  }
+
+  button:disabled {
+    opacity: 0.5;
+    cursor: wait;
+  }
+
+  .info {
+    color: #777;
+    margin: 10px 0;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+  }
+
+  table {
+    border-collapse: collapse;
+    margin: 8px 0 24px;
+    min-width: 900px;
+  }
+
+  th, td {
+    border: 1px solid #ccc;
+    padding: 4px 10px;
+    text-align: left;
+  }
+
+  td:nth-child(n+3),
+  th:nth-child(n+3) {
+    text-align: right;
+  }
+
+  th {
+    background: #eee;
+  }
+
+  h2 small, h1 small {
+    color: #888;
+    font-weight: normal;
+  }
+
+  .positive {
+    color: #159447;
+    font-weight: bold;
+  }
+
+  .negative {
+    color: #d93025;
+    font-weight: bold;
+  }
+
+  .zero {
+    color: #888;
+  }
+</style>
+</head>
+
+<body>
+
+<h1>TBO Awards tallies <small id="ts"></small></h1>
+
+<div class="tabs">
+  <button id="hourlyBtn" class="active" onclick="switchView('hourly')">
+    Hourly
+  </button>
+  <button id="dailyBtn" onclick="switchView('daily')">
+    Daily
+  </button>
+</div>
+
+<button id="refresh">Refresh</button>
+
+<div id="out">Loading…</div>
+
+<script>
+const CATS = {
+  "voting.movie.2": "Actress of the Year (Movies)",
+  "voting.movie.0": "Thai Movie of the Year",
+  "voting.movie.6": "Ensemble Cast of the Year (Movies)",
+  "voting.series.3": "Girl Love Series of the Year",
+  "voting.series.4": "Couple of the Year",
+  "voting.series.6": "Series Actress of the Year 2026",
+  "voting.series.8": "Outstanding Thai Series on the Global Stage",
+  "voting.series.9": "Outstanding Rising Star Award",
+};
+
+let currentView = "hourly";
+
+const esc = s =>
+  String(s ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[c]));
+
+const fmt = n => Number(n || 0).toLocaleString("en-US");
+
+function delta(current, previous) {
+  if (previous === null || previous === undefined) {
+    return '<span class="zero">—</span>';
+  }
+
+  const diff = Number(current || 0) - Number(previous || 0);
+
+  if (diff > 0) {
+    return `<span class="positive">+${fmt(diff)}</span>`;
+  }
+
+  if (diff < 0) {
+    return `<span class="negative">${fmt(diff)}</span>`;
+  }
+
+  return '<span class="zero">0</span>';
+}
+
+async function fetchJson(url) {
+  const response = await fetch(url, { cache: "no-store" });
+
+  if (!response.ok) {
+    throw new Error(`Failed to load ${url}: ${response.status}`);
+  }
+
+  return response.json();
+}
+
+async function render() {
+  const out = document.getElementById("out");
+  const refresh = document.getElementById("refresh");
+
+  out.textContent = "Loading…";
+  refresh.disabled = true;
+
+  try {
+    const index = await fetchJson(
+      `./data/index.json?t=${Date.now()}`
+    );
+
+    const files = currentView === "hourly"
+      ? (index.hourlyFiles || []).slice().sort()
+      : (index.dailyFiles || []).slice().sort();
+
+    if (files.length === 0) {
+      out.textContent = currentView === "hourly"
+        ? "No hourly data available for today."
+        : "No daily data available.";
+      return;
+    }
+
+    const latestFile = files[files.length - 1];
+    const previousFile = files.length >= 2
+      ? files[files.length - 2]
+      : null;
+
+    const folder = currentView;
+
+    const latest = await fetchJson(
+      `./data/${folder}/${latestFile}?t=${Date.now()}`
+    );
+
+    const previous = previousFile
+      ? await fetchJson(
+          `./data/${folder}/${previousFile}?t=${Date.now()}`
+        )
+      : null;
+
+    let html = `
+      <div class="info">
+        ${currentView === "hourly" ? "Latest hourly snapshot" : "Latest daily snapshot"}:
+        ${esc(latestFile)}
+        &nbsp; | &nbsp;
+        Previous: ${previousFile ? esc(previousFile) : "Not available"}
+        &nbsp; | &nbsp;
+        ${files.length} snapshot(s)
+      </div>
+    `;
+
+    html += Object.keys(CATS).map(key => {
+      const rows = (latest[key] || []).slice();
+      const oldRows = previous?.[key] || [];
+
+      const oldById = new Map();
+      const oldByName = new Map();
+
+      for (const r of oldRows) {
+        if (r.id !== undefined && r.id !== null) {
+          oldById.set(String(r.id), r);
+        }
+        oldByName.set(r.name, r);
+      }
+
+      rows.sort((a, b) => b.total - a.total);
+
+      return `
+        <h2>
+          ${esc(CATS[key])}
+          <small>(${esc(key)})</small>
+        </h2>
+
+        <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Nominee</th>
+              <th>Tally</th>
+              <th>Δ Tally</th>
+              <th>Free Tally</th>
+              <th>Δ Free</th>
+              <th>Total</th>
+              <th>Δ Total</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            ${rows.map((r, i) => {
+              const old = previous
+                ? (
+                    (r.id !== undefined && r.id !== null
+                      ? oldById.get(String(r.id))
+                      : undefined)
+                    || oldByName.get(r.name)
+                    || null
+                  )
+                : null;
+
+              return `
+                <tr>
+                  <td>${i + 1}</td>
+                  <td>${esc(r.name)}</td>
+                  <td>${fmt(r.tally)}</td>
+                  <td>${delta(r.tally, old?.tally)}</td>
+                  <td>${fmt(r.free)}</td>
+                  <td>${delta(r.free, old?.free)}</td>
+                  <td><b>${fmt(r.total)}</b></td>
+                  <td>${delta(r.total, old?.total)}</td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+        </div>
+      `;
+    }).join("");
+
+    out.innerHTML = html;
+
+    document.getElementById("ts").textContent =
+      ` | Updated: ${new Date().toLocaleString()}`;
+
+  } catch (e) {
+    out.textContent = "Failed to load: " + e.message;
+  } finally {
+    refresh.disabled = false;
+  }
+}
+
+function switchView(view) {
+  currentView = view;
+
+  document.getElementById("hourlyBtn")
+    .classList.toggle("active", view === "hourly");
+
+  document.getElementById("dailyBtn")
+    .classList.toggle("active", view === "daily");
+
+  render();
+}
+
+document.getElementById("refresh").onclick = render;
+
+render();
+</script>
+
+</body>
+</html>
