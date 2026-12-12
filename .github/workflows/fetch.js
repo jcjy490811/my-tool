@@ -43,7 +43,33 @@ for (const c of cands) {
 // Save only the filtered data
 const fs = await import("node:fs/promises");
 
+// Use China Standard Time (UTC+8)
+const now = new Date();
+
+const parts = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Asia/Shanghai",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  hourCycle: "h23"
+}).formatToParts(now);
+
+const get = (key) => parts.find(p => p.type === key).value;
+
+const year = get("year");
+const month = get("month");
+const day = get("day");
+const hour = get("hour");
+
+const filename = `data/${year}-${month}-${day}-${hour}.json`;
+
+await fs.mkdir("data", { recursive: true });
+
 await fs.writeFile(
-  "data.json",
+  filename,
   JSON.stringify(byCat, null, 2)
 );
+
+console.log(`Saved: ${filename}`);
+
