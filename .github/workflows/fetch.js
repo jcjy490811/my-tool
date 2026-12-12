@@ -1,7 +1,20 @@
 
 const BASE = "https://tboawardsvote.com/api/apps/6ad5a09c25eaa1b854772417/entities";
 
+// ============================================
+// TBO Awards - Historical Snapshot Fetcher
+// Current data is loaded directly by HTML from API.
+// This script only saves historical snapshots.
+// Timezone: Asia/Shanghai
+// ============================================
 
+const fs = await import("node:fs/promises");
+
+// TBO API
+const BASE =
+  "https://tboawardsvote.com/api/apps/6ad5a09c25eaa1b854772417/entities";
+
+// Categories
 const CATS = {
   "voting.movie.2": "Actress of the Year (Movies)",
   "voting.movie.0": "Thai Movie of the Year",
@@ -13,9 +26,10 @@ const CATS = {
   "voting.series.9": "Outstanding Rising Star Award",
 };
 
-const fs = await import("node:fs/promises");
+// --------------------------------------------
+// 1. Get China date and time
+// --------------------------------------------
 
-// Get China time
 const now = new Date();
 
 const parts = new Intl.DateTimeFormat("en-US", {
@@ -24,6 +38,7 @@ const parts = new Intl.DateTimeFormat("en-US", {
   month: "2-digit",
   day: "2-digit",
   hour: "2-digit",
+  minute: "2-digit",
   hourCycle: "h23"
 }).formatToParts(now);
 
@@ -33,25 +48,45 @@ const year = get("year");
 const month = get("month");
 const day = get("day");
 const hour = get("hour");
+const minute = get("minute");
 
-const date = `${year}-${month}-${day}`;
-const hourlyFilename = `${date}-${hour}.json`;
+const chinaDate = `${year}-${month}-${day}`;
+const hourlyFilename = `${chinaDate}-${hour}.json`;
 
-// 1. Fetch API data
+console.log(`China time: ${chinaDate} ${hour}:${minute}`);
+
+// --------------------------------------------
+// 2. Fetch API data
+// --------------------------------------------
+
+async function fetchJSON(url) {
+  const response = await fetch(url, {
+    cache: "no-store"
+  });
+
+  if (!response.ok) {
+    throw new Error(`API failed (${response.status}): ${url}`);
+  }
+
+  return response.json();
+}
+
 const [cands, boards] = await Promise.all([
-  fetch(`${BASE}/VoteCandidate?limit=1000`).then(async r => {
-    if (!r.ok) throw new Error(`VoteCandidate API failed: ${r.status}`);
-    return r.json();
-  }),
-  fetch(`${BASE}/VoteBoard`).then(async r => {
-    if (!r.ok) throw new Error(`VoteBoard API failed: ${r.status}`);
-    return r.json();
-  }),
+  fetchJSON(`${BASE}/VoteCandidate?limit=1000`),
+  fetchJSON(`${BASE}/VoteBoard`)
 ]);
 
-if (!Array.isArray(cands) || !Array.isArray(boards) || !boards[0]) {
-  throw new Error("Invalid API response");
+if (!Array.isArray(cands)) {
+  throw new Error("Invalid VoteCandidate response");
 }
+
+if (!Array.isArray(boards) || !boards[0]) {
+  throw new Error("Invalid VoteBoard response");
+}
+
+// --------------------------------------------
+// 3. Build snapshot data
+// --------------------------------------------
 
 const t = boards[0].tallies || {};
 const f = boards[0].free_tallies || {};
@@ -78,56 +113,109 @@ for (const c of cands) {
   });
 }
 
-// 2. Create directories
+console.log("API data fetched successfully.");
+
+// --------------------------------------------
+// 4. Create directories
+// --------------------------------------------
+
 await fs.mkdir("data/hourly", { recursive: true });
 await fs.mkdir("data/daily", { recursive: true });
 
-// 3. Save hourly snapshot
+// --------------------------------------------
+// 5. Save hourly snapshot
+// One file per China-time hour.
+// Repeated runs in the same hour overwrite it.
+// --------------------------------------------
+
+const hourlyPath = `data/hourly/${hourlyFilename}`;
+
 await fs.writeFile(
-  `data/hourly/${hourlyFilename}`,
+  hourlyPath,
   JSON.stringify(byCat, null, 2)
 );
 
-console.log(`Saved hourly: data/hourly/${hourlyFilename}`);
+console.log(`Saved hourly: ${hourlyPath}`);
 
-// 4. Always update today's daily snapshot
-const dailyFilename = `${date}.json`;
+// --------------------------------------------
+// 6. Save daily snapshot at China time 23:xx
+// --------------------------------------------
 
-await fs.writeFile(
-  `data/daily/${dailyFilename}`,
-  JSON.stringify(byCat, null, 2)
-);
+if (hour === "23") {
+  const dailyFilename = `${chinaDate}.json`;
+  const dailyPath = `data/daily/${dailyFilename}`;
 
-console.log(`Updated daily: data/daily/${dailyFilename}`);
+  await fs.writeFile(
+    dailyPath,
+    JSON.stringify(byCat, null, 2)
+  );
 
-// 5. Keep only today's hourly snapshots
-const hourlyFiles = (await fs.readdir("data/hourly"))
-  .filter(name => /^\d{4}-\d{2}-\d{2}-\d{2}\.json$/.test(name))
-  .sort();
+  console.log(`Saved daily: ${dailyPath}`);
+}
 
-for (const file of hourlyFiles) {
-  if (!file.startsWith(`${date}-`)) {
+// --------------------------------------------
+// 7. Remove previous days' hourly files
+// Keep only today's hourly snapshots.
+// --------------------------------------------
+
+const existingHourlyFiles = (await fs.readdir("data/hourly"))
+  .filter(name =>
+    /^\d{4}-\d{2}-\d{2}-\d{2}\.json$/.test(name)
+  );
+
+for (const file of existingHourlyFiles) {
+  if (!file.startsWith(`${chinaDate}-`)) {
     await fs.unlink(`data/hourly/${file}`);
+    console.log(`Deleted old hourly file: ${file}`);
   }
 }
 
-// 6. Build index.json
-const todayHourlyFiles = hourlyFiles
-  .filter(name => name.startsWith(`${date}-`));
+// --------------------------------------------
+// 8. Build hourly file list
+// --------------------------------------------
+
+const hourlyFiles = (await fs.readdir("data/hourly"))
+  .filter(name =>
+    name.startsWith(`${chinaDate}-`) &&
+    /^\d{4}-\d{2}-\d{2}-\d{2}\.json$/.test(name)
+  )
+  .sort();
+
+// --------------------------------------------
+// 9. Build daily file list
+// --------------------------------------------
 
 const dailyFiles = (await fs.readdir("data/daily"))
-  .filter(name => /^\d{4}-\d{2}-\d{2}\.json$/.test(name))
+  .filter(name =>
+    /^\d{4}-\d{2}-\d{2}\.json$/.test(name)
+  )
   .sort();
+
+// --------------------------------------------
+// 10. Update index.json
+// --------------------------------------------
+
+const index = {
+  updatedAt: now.toISOString(),
+  chinaDate,
+  hourlyFiles,
+  dailyFiles
+};
 
 await fs.writeFile(
   "data/index.json",
-  JSON.stringify({
-    updatedAt: now.toISOString(),
-    chinaDate: date,
-    hourlyFiles: todayHourlyFiles,
-    dailyFiles
-  }, null, 2)
+  JSON.stringify(index, null, 2)
 );
 
-console.log(`Hourly files retained: ${todayHourlyFiles.length}`);
-console.log(`Daily files retained: ${dailyFiles.length}`);
+console.log("Updated data/index.json");
+
+// --------------------------------------------
+// 11. Summary
+// --------------------------------------------
+
+console.log("--------------------------------");
+console.log("TBO snapshot completed.");
+console.log(`China date: ${chinaDate}`);
+console.log(`Hourly files: ${hourlyFiles.length}`);
+console.log(`Daily files: ${dailyFiles.length}`);
+console.log("--------------------------------");
