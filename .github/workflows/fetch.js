@@ -1,6 +1,7 @@
 
 const BASE = "https://tboawardsvote.com/api/apps/6ad5a09c25eaa1b854772417/entities";
 
+
 const CATS = {
   "voting.movie.2": "Actress of the Year (Movies)",
   "voting.movie.0": "Thai Movie of the Year",
@@ -23,7 +24,6 @@ const parts = new Intl.DateTimeFormat("en-US", {
   month: "2-digit",
   day: "2-digit",
   hour: "2-digit",
-  minute: "2-digit",
   hourCycle: "h23"
 }).formatToParts(now);
 
@@ -90,30 +90,15 @@ await fs.writeFile(
 
 console.log(`Saved hourly: data/hourly/${hourlyFilename}`);
 
-// 4. Save daily snapshot only for the daily scheduled run
-let schedule = null;
+// 4. Always update today's daily snapshot
+const dailyFilename = `${date}.json`;
 
-if (process.env.GITHUB_EVENT_PATH) {
-  try {
-    const event = JSON.parse(
-      await fs.readFile(process.env.GITHUB_EVENT_PATH, "utf8")
-    );
-    schedule = event.schedule || null;
-  } catch (e) {
-    console.log("Could not read scheduled event:", e.message);
-  }
-}
+await fs.writeFile(
+  `data/daily/${dailyFilename}`,
+  JSON.stringify(byCat, null, 2)
+);
 
-if (schedule === "0 15 * * *") {
-  const dailyFilename = `${date}.json`;
-
-  await fs.writeFile(
-    `data/daily/${dailyFilename}`,
-    JSON.stringify(byCat, null, 2)
-  );
-
-  console.log(`Saved daily: data/daily/${dailyFilename}`);
-}
+console.log(`Updated daily: data/daily/${dailyFilename}`);
 
 // 5. Keep only today's hourly snapshots
 const hourlyFiles = (await fs.readdir("data/hourly"))
