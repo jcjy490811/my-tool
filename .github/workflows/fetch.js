@@ -10,10 +10,6 @@ const BASE = "https://tboawardsvote.com/api/apps/6ad5a09c25eaa1b854772417/entiti
 
 const fs = await import("node:fs/promises");
 
-// TBO API
-const BASE =
-  "https://tboawardsvote.com/api/apps/6ad5a09c25eaa1b854772417/entities";
-
 // Categories
 const CATS = {
   "voting.movie.2": "Actress of the Year (Movies)",
