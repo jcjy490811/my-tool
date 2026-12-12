@@ -20,7 +20,7 @@ jobs:
           node-version: 22
 
       - name: Fetch and filter data
-        run: node .github/workflows/fetch.js
+        run: node fetch.js
 
       - name: Commit data
         run: |
