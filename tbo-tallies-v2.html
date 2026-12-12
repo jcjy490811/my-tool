@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -12,49 +13,26 @@
     color: #111;
   }
 
-  .tabs {
-    display: flex;
-    gap: 8px;
-    margin: 16px 0;
-  }
-
-  .tabs button {
-    padding: 8px 20px;
-    border: 1px solid #ccc;
-    background: #f5f5f5;
+  button {
+    padding: 7px 16px;
+    margin: 8px 5px 12px 0;
     cursor: pointer;
-    border-radius: 4px;
   }
 
-  .tabs button.active {
+  button.active {
     background: #222;
     color: white;
-    border-color: #222;
-  }
-
-  button:disabled {
-    opacity: 0.5;
-    cursor: wait;
-  }
-
-  .info {
-    color: #777;
-    margin: 10px 0;
-  }
-
-  .table-wrap {
-    overflow-x: auto;
   }
 
   table {
     border-collapse: collapse;
     margin: 8px 0 24px;
-    min-width: 900px;
+    min-width: 760px;
   }
 
   th, td {
     border: 1px solid #ccc;
-    padding: 4px 10px;
+    padding: 5px 10px;
     text-align: left;
   }
 
@@ -73,17 +51,20 @@
   }
 
   .positive {
-    color: #159447;
-    font-weight: bold;
+    color: green;
   }
 
   .negative {
-    color: #d93025;
-    font-weight: bold;
+    color: red;
   }
 
-  .zero {
-    color: #888;
+  .meta {
+    color: #777;
+    margin: 5px 0 12px;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
   }
 </style>
 </head>
@@ -92,17 +73,13 @@
 
 <h1>TBO Awards tallies <small id="ts"></small></h1>
 
-<div class="tabs">
-  <button id="hourlyBtn" class="active" onclick="switchView('hourly')">
-    Hourly
-  </button>
-  <button id="dailyBtn" onclick="switchView('daily')">
-    Daily
-  </button>
+<div>
+  <button id="hourlyBtn" class="active">Hourly</button>
+  <button id="dailyBtn">Daily</button>
+  <button id="refresh">Refresh</button>
 </div>
 
-<button id="refresh">Refresh</button>
-
+<div id="status" class="meta"></div>
 <div id="out">Loading…</div>
 
 <script>
@@ -117,10 +94,12 @@ const CATS = {
   "voting.series.9": "Outstanding Rising Star Award",
 };
 
-let currentView = "hourly";
+const INDEX_URL = "./data/index.json";
 
-const esc = s =>
-  String(s ?? "").replace(/[&<>"']/g, c => ({
+let currentMode = "hourly";
+
+const esc = (s) =>
+  String(s).replace(/[&<>"']/g, c => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
@@ -131,106 +110,102 @@ const esc = s =>
 const fmt = n => Number(n || 0).toLocaleString("en-US");
 
 function delta(current, previous) {
-  if (previous === null || previous === undefined) {
-    return '<span class="zero">—</span>';
-  }
-
-  const diff = Number(current || 0) - Number(previous || 0);
-
-  if (diff > 0) {
-    return `<span class="positive">+${fmt(diff)}</span>`;
-  }
-
-  if (diff < 0) {
-    return `<span class="negative">${fmt(diff)}</span>`;
-  }
-
-  return '<span class="zero">0</span>';
+  if (!previous) return null;
+  return Number(current || 0) - Number(previous || 0);
 }
 
-async function fetchJson(url) {
-  const response = await fetch(url, { cache: "no-store" });
+function formatDelta(n) {
+  if (n === null) return "—";
+
+  const cls = n > 0 ? "positive" : n < 0 ? "negative" : "";
+
+  return `<span class="${cls}">${n > 0 ? "+" : ""}${fmt(n)}</span>`;
+}
+
+async function getJSON(url) {
+  const response = await fetch(url + "?v=" + Date.now(), {
+    cache: "no-store"
+  });
 
   if (!response.ok) {
-    throw new Error(`Failed to load ${url}: ${response.status}`);
+    throw new Error(`HTTP ${response.status}: ${url}`);
   }
 
   return response.json();
 }
 
-async function render() {
+async function load() {
   const out = document.getElementById("out");
-  const refresh = document.getElementById("refresh");
+  const status = document.getElementById("status");
 
   out.textContent = "Loading…";
-  refresh.disabled = true;
+  status.textContent = "";
 
   try {
-    const index = await fetchJson(
-      `./data/index.json?t=${Date.now()}`
-    );
+    const index = await getJSON(INDEX_URL);
 
-    const files = currentView === "hourly"
-      ? (index.hourlyFiles || []).slice().sort()
-      : (index.dailyFiles || []).slice().sort();
+    let files;
+    let folder;
+    let modeLabel;
 
-    if (files.length === 0) {
-      out.textContent = currentView === "hourly"
+    if (currentMode === "hourly") {
+      files = (index.hourlyFiles || []).slice().sort();
+      folder = "hourly";
+      modeLabel = "Hourly";
+    } else {
+      files = (index.dailyFiles || []).slice().sort();
+      folder = "daily";
+      modeLabel = "Daily";
+    }
+
+    if (currentMode === "hourly") {
+      files = files.slice(-24);
+    }
+
+    if (!files.length) {
+      out.textContent = currentMode === "hourly"
         ? "No hourly data available for today."
         : "No daily data available.";
+
       return;
     }
 
-    const latestFile = files[files.length - 1];
-    const previousFile = files.length >= 2
-      ? files[files.length - 2]
-      : null;
-
-    const folder = currentView;
-
-    const latest = await fetchJson(
-      `./data/${folder}/${latestFile}?t=${Date.now()}`
+    const snapshots = await Promise.all(
+      files.map(async filename => ({
+        filename,
+        data: await getJSON(`./data/${folder}/${filename}`)
+      }))
     );
 
-    const previous = previousFile
-      ? await fetchJson(
-          `./data/${folder}/${previousFile}?t=${Date.now()}`
-        )
+    const latest = snapshots[snapshots.length - 1];
+    const previous = snapshots.length > 1
+      ? snapshots[snapshots.length - 2]
       : null;
 
-    let html = `
-      <div class="info">
-        ${currentView === "hourly" ? "Latest hourly snapshot" : "Latest daily snapshot"}:
-        ${esc(latestFile)}
-        &nbsp; | &nbsp;
-        Previous: ${previousFile ? esc(previousFile) : "Not available"}
-        &nbsp; | &nbsp;
-        ${files.length} snapshot(s)
-      </div>
-    `;
+    status.textContent =
+      `${modeLabel} | Latest snapshot: ${latest.filename.replace(".json", "")}` +
+      (previous ? ` | Previous: ${previous.filename.replace(".json", "")}` : "");
 
-    html += Object.keys(CATS).map(key => {
-      const rows = (latest[key] || []).slice();
-      const oldRows = previous?.[key] || [];
+    out.innerHTML = Object.keys(CATS).map(key => {
+      const rows = (latest.data[key] || []).map(r => {
+        const oldRows = previous?.data[key] || [];
 
-      const oldById = new Map();
-      const oldByName = new Map();
+        const old = oldRows.find(p =>
+          r.id != null && p.id != null
+            ? String(p.id) === String(r.id)
+            : p.name === r.name
+        );
 
-      for (const r of oldRows) {
-        if (r.id !== undefined && r.id !== null) {
-          oldById.set(String(r.id), r);
-        }
-        oldByName.set(r.name, r);
-      }
-
-      rows.sort((a, b) => b.total - a.total);
+        return {
+          ...r,
+          deltaTally: old ? delta(r.tally, old.tally) : null,
+          deltaFree: old ? delta(r.free, old.free) : null,
+          deltaTotal: old ? delta(r.total, old.total) : null
+        };
+      }).sort((a, b) => b.total - a.total);
 
       return `
-        <h2>
-          ${esc(CATS[key])}
-          <small>(${esc(key)})</small>
-        </h2>
-
+        <h2>${esc(CATS[key])} <small>(${esc(key)})</small></h2>
         <div class="table-wrap">
         <table>
           <thead>
@@ -245,65 +220,55 @@ async function render() {
               <th>Δ Total</th>
             </tr>
           </thead>
-
           <tbody>
-            ${rows.map((r, i) => {
-              const old = previous
-                ? (
-                    (r.id !== undefined && r.id !== null
-                      ? oldById.get(String(r.id))
-                      : undefined)
-                    || oldByName.get(r.name)
-                    || null
-                  )
-                : null;
-
-              return `
-                <tr>
-                  <td>${i + 1}</td>
-                  <td>${esc(r.name)}</td>
-                  <td>${fmt(r.tally)}</td>
-                  <td>${delta(r.tally, old?.tally)}</td>
-                  <td>${fmt(r.free)}</td>
-                  <td>${delta(r.free, old?.free)}</td>
-                  <td><b>${fmt(r.total)}</b></td>
-                  <td>${delta(r.total, old?.total)}</td>
-                </tr>
-              `;
-            }).join("")}
+            ${rows.map((r, i) => `
+              <tr>
+                <td>${i + 1}</td>
+                <td>${esc(r.name)}</td>
+                <td>${fmt(r.tally)}</td>
+                <td>${formatDelta(r.deltaTally)}</td>
+                <td>${fmt(r.free)}</td>
+                <td>${formatDelta(r.deltaFree)}</td>
+                <td><b>${fmt(r.total)}</b></td>
+                <td>${formatDelta(r.deltaTotal)}</td>
+              </tr>
+            `).join("")}
           </tbody>
         </table>
         </div>
       `;
     }).join("");
 
-    out.innerHTML = html;
-
     document.getElementById("ts").textContent =
-      ` | Updated: ${new Date().toLocaleString()}`;
+      "Updated: " + new Date().toLocaleString();
 
   } catch (e) {
     out.textContent = "Failed to load: " + e.message;
-  } finally {
-    refresh.disabled = false;
+    console.error(e);
   }
 }
 
-function switchView(view) {
-  currentView = view;
+function setMode(mode) {
+  currentMode = mode;
 
   document.getElementById("hourlyBtn")
-    .classList.toggle("active", view === "hourly");
+    .classList.toggle("active", mode === "hourly");
 
   document.getElementById("dailyBtn")
-    .classList.toggle("active", view === "daily");
+    .classList.toggle("active", mode === "daily");
 
-  render();
+  load();
 }
 
-document.getElementById("refresh").onclick = render;
+document.getElementById("hourlyBtn").onclick =
+  () => setMode("hourly");
 
-render();
+document.getElementById("dailyBtn").onclick =
+  () => setMode("daily");
+
+document.getElementById("refresh").onclick = load;
+
+load();
 </script>
 
 </body>
