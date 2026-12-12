@@ -141,6 +141,8 @@ if (hour === "23") {
   const dailyFilename = `${chinaDate}.json`;
   const dailyPath = `data/daily/${dailyFilename}`;
 
+  await fs.mkdir("data/daily", { recursive: true });
+
   await fs.writeFile(
     dailyPath,
     JSON.stringify(byCat, null, 2)
