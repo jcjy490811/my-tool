@@ -7,11 +7,7 @@
 <title>TBO Awards tallies</title>
 
 <style>
-  body {
-    font: 14px sans-serif;
-    margin: 16px;
-    color: #111;
-  }
+  body { font: 14px sans-serif; margin: 16px; color: #111; }
 
   button {
     padding: 7px 16px;
@@ -36,36 +32,16 @@
     text-align: left;
   }
 
-  td:nth-child(n+3),
-  th:nth-child(n+3) {
+  td:nth-child(n+3), th:nth-child(n+3) {
     text-align: right;
   }
 
-  th {
-    background: #eee;
-  }
-
-  h2 small, h1 small {
-    color: #888;
-    font-weight: normal;
-  }
-
-  .positive {
-    color: green;
-  }
-
-  .negative {
-    color: red;
-  }
-
-  .meta {
-    color: #777;
-    margin: 5px 0 12px;
-  }
-
-  .table-wrap {
-    overflow-x: auto;
-  }
+  th { background: #eee; }
+  h2 small, h1 small { color: #888; font-weight: normal; }
+  .positive { color: green; }
+  .negative { color: red; }
+  .meta { color: #777; margin: 5px 0 12px; }
+  .table-wrap { overflow-x: auto; }
 </style>
 </head>
 
@@ -83,6 +59,8 @@
 <div id="out">Loading…</div>
 
 <script>
+const BASE = "https://tboawardsvote.com/api/apps/6ad5a09c25eaa1b854772417/entities";
+
 const CATS = {
   "voting.movie.2": "Actress of the Year (Movies)",
   "voting.movie.0": "Thai Movie of the Year",
@@ -98,28 +76,43 @@ const INDEX_URL = "./data/index.json";
 
 let currentMode = "hourly";
 
-const esc = (s) =>
-  String(s).replace(/[&<>"']/g, c => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  }[c]));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;"
+}[c]));
 
 const fmt = n => Number(n || 0).toLocaleString("en-US");
 
-function delta(current, previous) {
-  if (!previous) return null;
-  return Number(current || 0) - Number(previous || 0);
+function chinaDateParts(date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Shanghai",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(date);
+
+  const get = key => parts.find(p => p.type === key).value;
+
+  return {
+    date: `${get("year")}-${get("month")}-${get("day")}`,
+    hour: get("hour")
+  };
 }
 
-function formatDelta(n) {
-  if (n === null) return "—";
+function previousDate(dateString) {
+  const [y, m, d] = dateString.split("-").map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d - 1));
 
-  const cls = n > 0 ? "positive" : n < 0 ? "negative" : "";
-
-  return `<span class="${cls}">${n > 0 ? "+" : ""}${fmt(n)}</span>`;
+  return [
+    date.getUTCFullYear(),
+    String(date.getUTCMonth() + 1).padStart(2, "0"),
+    String(date.getUTCDate()).padStart(2, "0")
+  ].join("-");
 }
 
 async function getJSON(url) {
@@ -134,6 +127,74 @@ async function getJSON(url) {
   return response.json();
 }
 
+async function getLiveData() {
+  const [cands, boards] = await Promise.all([
+    fetch(`${BASE}/VoteCandidate?limit=1000`, {
+      cache: "no-store"
+    }).then(async r => {
+      if (!r.ok) throw new Error(`VoteCandidate API: ${r.status}`);
+      return r.json();
+    }),
+
+    fetch(`${BASE}/VoteBoard`, {
+      cache: "no-store"
+    }).then(async r => {
+      if (!r.ok) throw new Error(`VoteBoard API: ${r.status}`);
+      return r.json();
+    })
+  ]);
+
+  if (!Array.isArray(cands) || !Array.isArray(boards) || !boards[0]) {
+    throw new Error("Invalid API response");
+  }
+
+  const t = boards[0].tallies || {};
+  const f = boards[0].free_tallies || {};
+  const byCat = {};
+
+  for (const c of cands) {
+    if (!CATS[c.category]) continue;
+
+    const tally = Number(t[c.id] || 0);
+    const free = Number(f[c.id] || 0);
+
+    const name = [
+      c.work_name_en || c.work_name,
+      c.person_name_en || c.person_name
+    ].filter(Boolean).join(" - ");
+
+    (byCat[c.category] ||= []).push({
+      id: c.id,
+      name,
+      tally,
+      free,
+      total: tally + free
+    });
+  }
+
+  return byCat;
+}
+
+function findPrevious(row, oldRows) {
+  return oldRows.find(p =>
+    row.id != null && p.id != null
+      ? String(row.id) === String(p.id)
+      : p.name === row.name
+  );
+}
+
+function delta(current, previous) {
+  if (!previous) return null;
+  return Number(current || 0) - Number(previous || 0);
+}
+
+function formatDelta(n) {
+  if (n === null) return "—";
+
+  const cls = n > 0 ? "positive" : n < 0 ? "negative" : "";
+  return `<span class="${cls}">${n > 0 ? "+" : ""}${fmt(n)}</span>`;
+}
+
 async function load() {
   const out = document.getElementById("out");
   const status = document.getElementById("status");
@@ -142,65 +203,64 @@ async function load() {
   status.textContent = "";
 
   try {
-    const index = await getJSON(INDEX_URL);
+    // Current data always comes directly from the live API.
+    const [liveData, index] = await Promise.all([
+      getLiveData(),
+      getJSON(INDEX_URL)
+    ]);
 
-    let files;
-    let folder;
-    let modeLabel;
+    const chinaNow = chinaDateParts();
+    let previousSnapshot = null;
+    let comparisonLabel = "";
 
     if (currentMode === "hourly") {
-      files = (index.hourlyFiles || []).slice().sort();
-      folder = "hourly";
-      modeLabel = "Hourly";
+      const files = (index.hourlyFiles || [])
+        .filter(name => name.startsWith(chinaNow.date + "-"))
+        .filter(name => {
+          const fileHour = Number(name.slice(11, 13));
+          return fileHour < Number(chinaNow.hour);
+        })
+        .sort();
+
+      // Compare with the latest completed hourly snapshot.
+      if (files.length) {
+        const filename = files[files.length - 1];
+        previousSnapshot = await getJSON(
+          `./data/hourly/${filename}`
+        );
+        comparisonLabel = `Compared with ${filename.replace(".json", "")}`;
+      } else {
+        comparisonLabel = "No previous hourly snapshot yet";
+      }
+
     } else {
-      files = (index.dailyFiles || []).slice().sort();
-      folder = "daily";
-      modeLabel = "Daily";
+      // Compare live data with yesterday's final daily snapshot.
+      const yesterday = previousDate(chinaNow.date);
+      const filename = `${yesterday}.json`;
+
+      if ((index.dailyFiles || []).includes(filename)) {
+        previousSnapshot = await getJSON(
+          `./data/daily/${filename}`
+        );
+        comparisonLabel = `Compared with ${yesterday}`;
+      } else {
+        comparisonLabel = `No daily snapshot available for ${yesterday}`;
+      }
     }
-
-    if (currentMode === "hourly") {
-      files = files.slice(-24);
-    }
-
-    if (!files.length) {
-      out.textContent = currentMode === "hourly"
-        ? "No hourly data available for today."
-        : "No daily data available.";
-
-      return;
-    }
-
-    const snapshots = await Promise.all(
-      files.map(async filename => ({
-        filename,
-        data: await getJSON(`./data/${folder}/${filename}`)
-      }))
-    );
-
-    const latest = snapshots[snapshots.length - 1];
-    const previous = snapshots.length > 1
-      ? snapshots[snapshots.length - 2]
-      : null;
 
     status.textContent =
-      `${modeLabel} | Latest snapshot: ${latest.filename.replace(".json", "")}` +
-      (previous ? ` | Previous: ${previous.filename.replace(".json", "")}` : "");
+      `Live API data | China date: ${chinaNow.date} | ${comparisonLabel}`;
 
     out.innerHTML = Object.keys(CATS).map(key => {
-      const rows = (latest.data[key] || []).map(r => {
-        const oldRows = previous?.data[key] || [];
-
-        const old = oldRows.find(p =>
-          r.id != null && p.id != null
-            ? String(p.id) === String(r.id)
-            : p.name === r.name
-        );
+      const rows = (liveData[key] || []).map(row => {
+        const oldRows = previousSnapshot?.[key] || [];
+        const old = findPrevious(row, oldRows);
 
         return {
-          ...r,
-          deltaTally: old ? delta(r.tally, old.tally) : null,
-          deltaFree: old ? delta(r.free, old.free) : null,
-          deltaTotal: old ? delta(r.total, old.total) : null
+          ...row,
+          deltaTally: delta(row.tally, old?.tally),
+          deltaFree: delta(row.free, old?.free),
+          deltaTotal: delta(row.total, old?.total)
         };
       }).sort((a, b) => b.total - a.total);
 
@@ -240,7 +300,7 @@ async function load() {
     }).join("");
 
     document.getElementById("ts").textContent =
-      "Updated: " + new Date().toLocaleString();
+      "Live: " + new Date().toLocaleString();
 
   } catch (e) {
     out.textContent = "Failed to load: " + e.message;
