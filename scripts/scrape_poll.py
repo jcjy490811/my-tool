@@ -1,10 +1,11 @@
+import asyncio
 import json
 import re
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
-from playwright.sync_api import sync_playwright
+from playwright.async_api import async_playwright
 
 POLL_URLS = [
     "https://today.line.me/th/v3/poll/vXJNj83",
@@ -19,6 +20,7 @@ POLL_URLS = [
 
 DOCS_DIR = Path("docs")
 DISPLAY_TZ = ZoneInfo("Asia/Bangkok")
+CONCURRENCY = 3
 
 
 def get_poll_id(url: str) -> str:
@@ -42,7 +44,7 @@ def parse_poll_lines(lines: list[str]) -> list[dict]:
         raw_points = pts_match.group(1).replace(",", "")
 
         option = ""
-        for j in range(i - 1, max(-1, i - 4), -1):
+        for j in range(i - 1, max(-1, i - 5), -1):
             candidate = lines[j].strip()
             if not candidate or candidate.lower() in {"choice", "vote", "โหวต"}:
                 continue
@@ -65,6 +67,10 @@ def parse_poll_lines(lines: list[str]) -> list[dict]:
             nxt = lines[i + 1].strip()
             if nxt == "%" and i + 2 < len(lines):
                 pct_text = f"{lines[i + 2].strip()}%"
+            elif nxt.endswith("%"):
+                pct_text = nxt.replace(" ", "")
+            elif re.match(r"^[\d.]+$", nxt) and i + 2 < len(lines) and lines[i + 2].strip() == "%":
+                pct_text = f"{nxt}%"
             elif "%" in nxt:
                 pct_text = nxt.replace(" ", "")
 
@@ -85,31 +91,15 @@ def parse_poll_lines(lines: list[str]) -> list[dict]:
     return items
 
 
-def scrape_one_poll(context, url: str, date_key: str, now_iso: str) -> None:
-    poll_id = get_poll_id(url)
+def save_poll_history(
+    poll_id: str,
+    url: str,
+    title: str,
+    options: list[dict],
+    date_key: str,
+    now_iso: str,
+) -> int:
     history_path = DOCS_DIR / f"history_{poll_id}.json"
-
-    page = context.new_page()
-    try:
-        page.goto(url, wait_until="domcontentloaded", timeout=45000)
-        page.wait_for_function(
-            """() => {
-                const text = document.body ? document.body.innerText : '';
-                return /\\d+(?:\\.\\d+)?[KkMm]?\\s*(points?|คะแนน)/i.test(text) && text.includes('%');
-            }""",
-            timeout=30000,
-        )
-        page.wait_for_timeout(1500)
-
-        title = page.title().strip()
-        body_text = page.inner_text("body")
-        lines = [line.strip() for line in body_text.splitlines() if line.strip()]
-        options = parse_poll_lines(lines)
-    finally:
-        page.close()
-
-    if not options:
-        raise RuntimeError(f"[{poll_id}] No poll options parsed from rendered page.")
 
     if history_path.exists():
         history_data = json.loads(history_path.read_text(encoding="utf-8"))
@@ -150,20 +140,69 @@ def scrape_one_poll(context, url: str, date_key: str, now_iso: str) -> None:
         json.dumps(history_data, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
-    print(f"[{poll_id}] Saved {date_key} ({len(days)} days) -> {history_path}")
+    return len(days)
 
 
-def main() -> None:
+async def scrape_one_poll(
+    context,
+    sem: asyncio.Semaphore,
+    url: str,
+    date_key: str,
+    now_iso: str,
+) -> None:
+    poll_id = get_poll_id(url)
+    async with sem:
+        page = await context.new_page()
+        try:
+            await page.goto(url, wait_until="domcontentloaded", timeout=35000)
+            try:
+                await page.wait_for_load_state("networkidle", timeout=15000)
+            except Exception:
+                pass
+
+            # Poll body text up to ~25s until points/scores appear
+            body_text = ""
+            for _ in range(25):
+                body_text = await page.inner_text("body")
+                if re.search(r"\d+(?:\.\d+)?[KkMm]?\s*(?:points?|คะแนน)", body_text, re.IGNORECASE):
+                    break
+                await page.wait_for_timeout(1000)
+
+            await page.wait_for_timeout(1000)
+            title = (await page.title()).strip()
+            body_text = await page.inner_text("body")
+            lines = [line.strip() for line in body_text.splitlines() if line.strip()]
+            options = parse_poll_lines(lines)
+
+            if not options:
+                preview = " | ".join(lines[:25])
+                raise RuntimeError(
+                    f"[{poll_id}] Parsed 0 options. URL={page.url} Title={title!r} Preview={preview!r}"
+                )
+        finally:
+            await page.close()
+
+    total_days = save_poll_history(poll_id, url, title, options, date_key, now_iso)
+    print(f"[{poll_id}] Saved {date_key} ({total_days} days) -> docs/history_{poll_id}.json")
+
+
+async def main_async() -> None:
     now_utc = datetime.now(timezone.utc)
     now_iso = now_utc.isoformat()
     date_key = now_utc.astimezone(DISPLAY_TZ).strftime("%Y-%m-%d")
 
+    sem = asyncio.Semaphore(CONCURRENCY)
     failures = []
 
-    with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
-        context = browser.new_context(
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(
+            headless=True,
+            args=["--disable-blink-features=AutomationControlled"],
+        )
+        context = await browser.new_context(
             locale="th-TH",
+            timezone_id="Asia/Bangkok",
+            viewport={"width": 1280, "height": 900},
             user_agent=(
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
                 "AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -171,17 +210,34 @@ def main() -> None:
             ),
         )
 
-        for url in POLL_URLS:
-            try:
-                scrape_one_poll(context, url, date_key, now_iso)
-            except Exception as exc:
-                failures.append((url, str(exc)))
-                print(f"ERROR scraping {url}: {exc}")
+        # Block only heavy media/fonts; keep images/scripts intact
+        async def route_handler(route):
+            if route.request.resource_type in {"media", "font"}:
+                await route.abort()
+            else:
+                await route.continue_()
 
-        browser.close()
+        await context.route("**/*", route_handler)
+
+        tasks = [
+            scrape_one_poll(context, sem, url, date_key, now_iso)
+            for url in POLL_URLS
+        ]
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+
+        for url, res in zip(POLL_URLS, results):
+            if isinstance(res, Exception):
+                failures.append((url, str(res)))
+                print(f"ERROR scraping {url}: {res}")
+
+        await browser.close()
 
     if failures:
         raise RuntimeError(f"Failed {len(failures)}/{len(POLL_URLS)} polls.")
+
+
+def main() -> None:
+    asyncio.run(main_async())
 
 
 if __name__ == "__main__":
