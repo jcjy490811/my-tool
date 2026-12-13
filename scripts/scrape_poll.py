@@ -1,280 +1,148 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LINE TODAY 每日投票记录</title>
-  <style>
-    :root {
-      --bg: #f6f7f9;
-      --card: #ffffff;
-      --text: #18191c;
-      --muted: #6b7280;
-      --accent: #06c755;
-      --border: #e5e7eb;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 24px 16px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Noto Sans CJK SC", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-    }
-    .container {
-      max-width: 1080px;
-      margin: 0 auto;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 24px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
-    }
-    h1 {
-      margin: 0 0 8px;
-      font-size: 20px;
-      line-height: 1.4;
-    }
-    .meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      font-size: 13px;
-      color: var(--muted);
-      margin-bottom: 18px;
-    }
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 18px;
-    }
-    select, button {
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--text);
-      padding: 7px 12px;
-      border-radius: 8px;
-      font-size: 13px;
-      cursor: pointer;
-    }
-    button.active {
-      border-color: var(--accent);
-      background: rgba(6, 199, 85, 0.12);
-      color: #047832;
-      font-weight: 600;
-    }
-    .table-wrap {
-      overflow-x: auto;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-    }
-    th, td {
-      padding: 10px 12px;
-      border-bottom: 1px solid var(--border);
-      font-size: 14px;
-      text-align: left;
-    }
-    th {
-      color: var(--muted);
-      font-size: 13px;
-      font-weight: 600;
-      background: #fafafa;
-      white-space: nowrap;
-    }
-    .num {
-      text-align: right;
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-    }
-    .error {
-      color: #dc2626;
-      background: #fef2f2;
-      padding: 12px;
-      border-radius: 8px;
-      font-size: 14px;
-    }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <h1 id="title">正在加载每日数据...</h1>
-    <div class="meta">
-      <span id="daysCount">累计天数：0</span>
-      <span id="updatedInfo">最后抓取：--</span>
-      <a id="sourceLink" href="#" target="_blank" rel="noopener noreferrer">原投票链接</a>
-    </div>
+import json
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+from playwright.sync_api import sync_playwright
 
-    <div class="toolbar">
-      <button id="viewDailyBtn" class="active" type="button">按日期查看明细表</button>
-      <button id="viewMatrixBtn" type="button">每日对比总表</button>
-      <label id="datePickerWrap">
-        选择日期：
-        <select id="dateSelect"></select>
-      </label>
-    </div>
+POLL_URL = "https://today.line.me/th/v3/poll/vXJNj83"
+HISTORY_PATH = Path("docs/history.json")
+DISPLAY_TZ = ZoneInfo("Asia/Bangkok")
 
-    <div id="tableContainer" class="table-wrap"></div>
-  </div>
 
-  <script>
-    let historyData = null;
-    let viewMode = "daily";
-    let selectedDate = "";
+def parse_poll_lines(lines: list[str]) -> list[dict]:
+    items = []
+    seen = set()
 
-    function escapeHtml(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
-        .replace(/"/g, """);
-    }
+    for i, line in enumerate(lines):
+        # Match lines like "547 points", "8.9K points", or "547 คะแนน"
+        pts_match = re.match(
+            r"^([\d,]+(?:\.\d+)?[KkMm]?)\s*(?:points?|คะแนน)$",
+            line,
+            re.IGNORECASE,
+        )
+        if not pts_match or i == 0:
+            continue
 
-    function renderDailyTable() {
-      const days = historyData.days || [];
-      const dayObj = days.find((d) => d.date === selectedDate) || days[days.length - 1];
-      if (!dayObj) {
-        document.getElementById("tableContainer").innerHTML = '<div class="error">暂无每日记录。</div>';
-        return;
-      }
+        raw_points = pts_match.group(1).replace(",", "")
 
-      const rows = dayObj.options || [];
-      const html = `
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>选项</th>
-              <th class="num">分数</th>
-              <th class="num">百分比</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rows.map((item, idx) => `
-              <tr>
-                <td>${idx + 1}</td>
-                <td>${escapeHtml(item.option)}</td>
-                <td class="num">${escapeHtml(item.points_text)}</td>
-                <td class="num">${escapeHtml(item.percentage)}</td>
-              </tr>
-            `).join("")}
-          </tbody>
-        </table>
-      `;
-      document.getElementById("tableContainer").innerHTML = html;
-    }
+        # Walk backward to find the option title line (skipping UI labels like "choice")
+        option = ""
+        for j in range(i - 1, max(-1, i - 4), -1):
+            candidate = lines[j].strip()
+            if not candidate or candidate.lower() in {"choice", "vote", "โหวต"}:
+                continue
+            if re.match(r"^([\d,]+(?:\.\d+)?[KkMm]?)\s*(?:points?|คะแนน)$", candidate, re.IGNORECASE):
+                break
+            if re.match(r"^[\d.]+\s*%?$", candidate):
+                break
+            option = candidate
+            break
 
-    function renderMatrixTable() {
-      const days = historyData.days || [];
-      if (!days.length) {
-        document.getElementById("tableContainer").innerHTML = '<div class="error">暂无每日记录。</div>';
-        return;
-      }
+        if not option:
+            continue
 
-      // 收集所有出现过的选项名称，保持先后顺序
-      const optionNames = [];
-      const seen = new Set();
-      for (const d of days) {
-        for (const opt of (d.options || [])) {
-          if (!seen.has(opt.option)) {
-            seen.add(opt.option);
-            optionNames.push(opt.option);
-          }
+        pct_text = None
+        if i + 1 < len(lines):
+            nxt = lines[i + 1].strip()
+            if nxt == "%" and i + 2 < len(lines):
+                pct_text = f"{lines[i + 2].strip()}%"
+            elif "%" in nxt:
+                pct_text = nxt.replace(" ", "")
+
+        if not pct_text:
+            continue
+
+        key = (option, raw_points, pct_text)
+        if key in seen:
+            continue
+        seen.add(key)
+
+        items.append({
+            "option": option,
+            "points_text": raw_points,
+            "percentage": pct_text,
+        })
+
+    return items
+
+
+def main() -> None:
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        context = browser.new_context(
+            locale="th-TH",
+            user_agent=(
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) "
+                "Chrome/124.0.0.0 Safari/537.36"
+            ),
+        )
+        page = context.new_page()
+        page.goto(POLL_URL, wait_until="domcontentloaded", timeout=45000)
+
+        # Wait until rendered poll scores and percentages appear
+        page.wait_for_function(
+            """() => {
+                const text = document.body ? document.body.innerText : '';
+                return /\\d+(?:\\.\\d+)?[KkMm]?\\s*(points?|คะแนน)/i.test(text) && text.includes('%');
+            }""",
+            timeout=30000,
+        )
+        page.wait_for_timeout(1500)
+
+        title = page.title().strip()
+        body_text = page.inner_text("body")
+        lines = [line.strip() for line in body_text.splitlines() if line.strip()]
+        options = parse_poll_lines(lines)
+
+        browser.close()
+
+    if not options:
+        raise RuntimeError("No poll options parsed from rendered page.")
+
+    now_utc = datetime.now(timezone.utc)
+    date_key = now_utc.astimezone(DISPLAY_TZ).strftime("%Y-%m-%d")
+
+    if HISTORY_PATH.exists():
+        history_data = json.loads(HISTORY_PATH.read_text(encoding="utf-8"))
+    else:
+        history_data = {
+            "poll_url": POLL_URL,
+            "page_title": title,
+            "days": [],
         }
-      }
 
-      // 每天一行，最新日期排在最上面
-      const sortedDays = [...days].reverse();
+    history_data["poll_url"] = POLL_URL
+    history_data["page_title"] = title
+    days = history_data.get("days", [])
 
-      const headerCells = [
-        "<th>日期</th>",
-        ...optionNames.map((name) => `<th class="num">${escapeHtml(name)}</th>`),
-      ].join("");
-
-      const bodyRows = sortedDays.map((d) => {
-        const mapByOption = new Map((d.options || []).map((o) => [o.option, o]));
-        const cells = optionNames.map((name) => {
-          const found = mapByOption.get(name);
-          if (!found) return '<td class="num">-</td>';
-          return `<td class="num">${escapeHtml(found.points_text)} (${escapeHtml(found.percentage)})</td>`;
-        }).join("");
-        return `<tr><td><strong>${escapeHtml(d.date)}</strong></td>${cells}</tr>`;
-      }).join("");
-
-      document.getElementById("tableContainer").innerHTML = `
-        <table>
-          <thead><tr>${headerCells}</tr></thead>
-          <tbody>${bodyRows}</tbody>
-        </table>
-      `;
+    day_record = {
+        "date": date_key,
+        "updated_at_utc": now_utc.isoformat(),
+        "options": options,
     }
 
-    function render() {
-      if (!historyData) return;
-      const days = historyData.days || [];
-      document.getElementById("title").textContent = historyData.page_title || "LINE TODAY 每日投票记录";
-      document.getElementById("daysCount").textContent = `累计天数：${days.length} 天`;
-      if (historyData.poll_url) {
-        document.getElementById("sourceLink").href = historyData.poll_url;
-      }
+    replaced = False
+    for idx, entry in enumerate(days):
+        if entry.get("date") == date_key:
+            days[idx] = day_record
+            replaced = True
+            break
 
-      const currentDay = days.find((d) => d.date === selectedDate) || days[days.length - 1];
-      if (currentDay && currentDay.updated_at_utc) {
-        const dt = new Date(currentDay.updated_at_utc);
-        document.getElementById("updatedInfo").textContent =
-          `所选日期更新时间：${Number.isNaN(dt.getTime()) ? currentDay.updated_at_utc : dt.toLocaleString()}`;
-      }
+    if not replaced:
+        days.append(day_record)
 
-      document.getElementById("datePickerWrap").style.display = viewMode === "daily" ? "inline-block" : "none";
+    days.sort(key=lambda x: x.get("date", ""))
+    history_data["days"] = days
 
-      if (viewMode === "daily") {
-        renderDailyTable();
-      } else {
-        renderMatrixTable();
-      }
-    }
+    HISTORY_PATH.parent.mkdir(parents=True, exist_ok=True)
+    HISTORY_PATH.write_text(
+        json.dumps(history_data, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    print(f"Saved {date_key} ({len(days)} total days) to {HISTORY_PATH}")
 
-    document.getElementById("viewDailyBtn").addEventListener("click", () => {
-      viewMode = "daily";
-      document.getElementById("viewDailyBtn").classList.add("active");
-      document.getElementById("viewMatrixBtn").classList.remove("active");
-      render();
-    });
 
-    document.getElementById("viewMatrixBtn").addEventListener("click", () => {
-      viewMode = "matrix";
-      document.getElementById("viewMatrixBtn").classList.add("active");
-      document.getElementById("viewDailyBtn").classList.remove("active");
-      render();
-    });
-
-    document.getElementById("dateSelect").addEventListener("change", (e) => {
-      selectedDate = e.target.value;
-      render();
-    });
-
-    fetch("./history.json?t=" + Date.now())
-      .then((res) => {
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        return res.json();
-      })
-      .then((data) => {
-        historyData = data;
-        const days = data.days || [];
-        const selectEl = document.getElementById("dateSelect");
-        selectEl.innerHTML = [...days].reverse()
-          .map((d) => `<option value="${escapeHtml(d.date)}">${escapeHtml(d.date)}</option>`)
-          .join("");
-        selectedDate = days.length ? days[days.length - 1].date : "";
-        render();
-      })
-      .catch((err) => {
-        document.getElementById("tableContainer").innerHTML =
-          `<div class="error">读取 history.json 失败：${escapeHtml(err.message)}（请先运行一次 GitHub Actions 生成 history.json）</div>`;
-      });
-  </script>
-</body>
-</html>
+if __name__ == "__main__":
+    main()
