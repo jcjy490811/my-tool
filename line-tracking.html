@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LINE TODAY Poll Categories (Sorted by Points)</title>
+  <title>Category Tables (MM-DD Daily Columns)</title>
   <style>
     :root {
       color-scheme: light dark;
@@ -22,7 +22,7 @@
       padding: 20px;
     }
     .wrap {
-      max-width: 1120px;
+      max-width: 1240px;
       margin: 0 auto;
     }
     .toolbar {
@@ -44,7 +44,7 @@
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
       gap: 18px;
     }
     .category-card {
@@ -54,14 +54,9 @@
       padding: 14px;
     }
     .category-title {
-      margin: 0 0 4px;
+      margin: 0 0 10px;
       font-size: 16px;
       color: var(--accent);
-    }
-    .category-meta {
-      margin: 0 0 12px;
-      font-size: 12px;
-      color: var(--muted);
     }
     .table-wrap {
       overflow-x: auto;
@@ -75,11 +70,10 @@
       padding: 8px 10px;
       border-bottom: 1px solid var(--border);
       text-align: left;
-    }
-    th:nth-child(2), td:nth-child(2),
-    th:nth-child(3), td:nth-child(3) {
-      text-align: right;
       white-space: nowrap;
+    }
+    th:not(:first-child), td:not(:first-child) {
+      text-align: right;
     }
     .muted {
       color: var(--muted);
@@ -88,15 +82,15 @@
 </head>
 <body>
   <div class="wrap">
-    <h1>LINE TODAY Poll Categories</h1>
+    <h1>Poll Categories</h1>
     <div class="toolbar">
-      <button id="reloadBtn" type="button">Reload All 8</button>
+      <button id="reloadBtn" type="button">Reload</button>
     </div>
     <div id="categoriesGrid" class="grid"></div>
   </div>
 
   <script>
-    const POLL_CATEGORIES = [
+    const CATEGORIES = [
       { id: "vXJNj83", title: "Vote for Thai Series of the Year (GL)" },
       { id: "MLGrk00", title: "Vote for Actress in a Series of the Year." },
       { id: "MLGrkM3", title: "Vote for Couple of the Year (Best Couple)" },
@@ -121,64 +115,85 @@
       return Number.isNaN(num) ? -1 : num;
     }
 
-    function cleanText(val) {
-      if (val == null) return null;
-      const s = String(val).trim();
+    function cleanVal(v) {
+      if (v == null) return null;
+      const s = String(v).trim();
       if (!s || s.toLowerCase() === "null" || s.toLowerCase() === "undefined") return null;
       return s;
     }
 
-    function renderCategoryCard(cat, data) {
-      const days = Array.isArray(data && data.days) ? data.days : [];
-      const latestDay = days.length ? days[days.length - 1] : null;
-      const rawOptions = latestDay && Array.isArray(latestDay.options) ? latestDay.options : [];
+    function formatCell(opt) {
+      if (!opt) return '<span class="muted">—</span>';
+      const pts = cleanVal(opt.points);
+      const pct = cleanVal(opt.percentage);
+      if (pts && pct) return `${pts} (${pct})`;
+      if (pts) return pts;
+      if (pct) return pct;
+      return '<span class="muted">—</span>';
+    }
 
-      const sortedOptions = [...rawOptions].sort(
-        (a, b) => parsePointsNum(b.points) - parsePointsNum(a.points)
-      );
+    function renderCategoryTable(cat, data) {
+      const days = Array.isArray(data && data.days) ? [...data.days] : [];
+      days.sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+      const title = cleanVal(data && data.category_title) || cat.title;
 
-      const heading = cat.title || cleanText(data && data.page_title) || cat.id;
-      const dateInfo = latestDay && latestDay.date ? `Snapshot: ${latestDay.date}` : "No snapshot yet";
+      if (!days.length) {
+        return `
+          <section class="category-card">
+            <h2 class="category-title">${title}</h2>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Item</th></tr></thead>
+                <tbody><tr><td class="muted">No snapshots yet</td></tr></tbody>
+              </table>
+            </div>
+          </section>
+        `;
+      }
 
-      const rowsHtml = sortedOptions.length
-        ? sortedOptions
-            .map((opt) => {
-              const name = cleanText(opt.option) || "—";
-              const pts = cleanText(opt.points) || "—";
-              const pct = cleanText(opt.percentage) || "—";
-              return `
-                <tr>
-                  <td>${name}</td>
-                  <td>${pts}</td>
-                  <td>${pct}</td>
-                </tr>
-              `;
-            })
-            .join("")
-        : `
-            <tr>
-              <td class="muted">No items recorded yet</td>
-              <td class="muted">—</td>
-              <td class="muted">—</td>
-            </tr>
-          `;
+      const latestDay = days[days.length - 1];
+      const latestOptions = Array.isArray(latestDay.options) ? latestDay.options : [];
+
+      const optionScoreMap = new Map();
+      for (const opt of latestOptions) {
+        const name = cleanVal(opt && opt.option);
+        if (name && !optionScoreMap.has(name)) {
+          optionScoreMap.set(name, parsePointsNum(opt.points));
+        }
+      }
+      for (const day of days) {
+        for (const opt of day.options || []) {
+          const name = cleanVal(opt && opt.option);
+          if (name && !optionScoreMap.has(name)) {
+            optionScoreMap.set(name, parsePointsNum(opt.points));
+          }
+        }
+      }
+
+      const sortedOptions = Array.from(optionScoreMap.entries())
+        .sort((a, b) => b[1] - a[1])
+        .map(([name]) => name);
+
+      const headers = ["<th>Item</th>", ...days.map((d) => `<th>${d.date}</th>`)].join("");
+
+      const rows = sortedOptions.map((optName) => {
+        const cells = [
+          `<td>${optName}</td>`,
+          ...days.map((d) => {
+            const match = (d.options || []).find((o) => cleanVal(o && o.option) === optName);
+            return `<td>${formatCell(match)}</td>`;
+          }),
+        ];
+        return `<tr>${cells.join("")}</tr>`;
+      }).join("");
 
       return `
         <section class="category-card">
-          <h2 class="category-title">${heading}</h2>
-          <p class="category-meta">${cat.id} • ${dateInfo}</p>
+          <h2 class="category-title">${title}</h2>
           <div class="table-wrap">
             <table>
-              <thead>
-                <tr>
-                  <th>Item</th>
-                  <th>Points</th>
-                  <th>%</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${rowsHtml}
-              </tbody>
+              <thead><tr>${headers}</tr></thead>
+              <tbody>${rows}</tbody>
             </table>
           </div>
         </section>
@@ -188,7 +203,7 @@
     async function loadAll() {
       gridEl.innerHTML = '<p class="muted">Loading...</p>';
       const results = await Promise.all(
-        POLL_CATEGORIES.map(async (cat) => {
+        CATEGORIES.map(async (cat) => {
           try {
             const res = await fetch(`./history_${encodeURIComponent(cat.id)}.json?t=${Date.now()}`);
             if (!res.ok) return { cat, data: null };
@@ -198,7 +213,7 @@
           }
         })
       );
-      gridEl.innerHTML = results.map(({ cat, data }) => renderCategoryCard(cat, data)).join("");
+      gridEl.innerHTML = results.map(({ cat, data }) => renderCategoryTable(cat, data)).join("");
     }
 
     reloadBtn.addEventListener("click", loadAll);
