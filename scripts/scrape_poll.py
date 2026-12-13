@@ -34,15 +34,6 @@ NOISE_LINES = {
     "•",
     "%",
 }
-START_MARKERS = {
-    "you can vote once a day.",
-    "คุณสามารถโหวตได้วันละ 1 ครั้ง",
-}
-END_MARKERS = {
-    "ร่วมโหวตโพลอื่น ๆ",
-    "participate in other polls.",
-    "the system will count every vote you cast, but will only display your most recent vote.",
-}
 
 
 def get_poll_id(url: str) -> str:
@@ -50,82 +41,71 @@ def get_poll_id(url: str) -> str:
     return path_parts[-1] if path_parts else "poll"
 
 
-def extract_total_points(lines: list[str]) -> str | None:
-    for line in lines[:20]:
-        if re.search(
-            r"[\d,]+(?:\.\d+)?[KkMm]?\s*(?:points?|คะแนน|people voted|voters)",
-            line,
-            re.IGNORECASE,
-        ):
-            return line
-    return None
-
-
-def parse_poll_data(lines: list[str]) -> tuple[str | None, list[dict]]:
-    total_points = extract_total_points(lines)
-
-    start_idx = 0
-    for i, line in enumerate(lines):
-        if line.strip().lower() in START_MARKERS:
-            start_idx = i + 1
-            break
-
-    end_idx = len(lines)
-    for i in range(start_idx, len(lines)):
-        if lines[i].strip().lower() in END_MARKERS:
-            end_idx = i
-            break
-
-    segment = lines[start_idx:end_idx]
+def parse_scored_items(lines: list[str]) -> list[dict]:
     items: list[dict] = []
-    seen: set[str] = set()
+    seen: set[tuple[str, str, str]] = set()
 
-    i = 0
-    while i < len(segment):
-        cur = segment[i].strip()
-        low = cur.lower()
-
-        if low in NOISE_LINES or cur.startswith("•") or cur == "-":
-            i += 1
+    for i, line in enumerate(lines):
+        pts_match = POINTS_RE.match(line.strip())
+        if not pts_match:
             continue
 
-        pts_match = POINTS_RE.match(cur)
-        if pts_match and items:
-            items[-1]["points_text"] = pts_match.group(1).replace(",", "")
-            if i + 1 < len(segment):
-                nxt = segment[i + 1].strip()
-                pct_match = PCT_RE.match(nxt)
-                if pct_match:
-                    items[-1]["percentage"] = f"{pct_match.group(1)}%"
-                    i += 1
-                elif "%" in nxt:
-                    items[-1]["percentage"] = nxt.replace(" ", "")
-                    i += 1
-            i += 1
+        points_val = pts_match.group(1).replace(",", "").strip()
+
+        # Look forward for percentage (handles "6.09%" or split "6.09" + "%")
+        pct_val = None
+        if i + 1 < len(lines):
+            nxt = lines[i + 1].strip()
+            m1 = PCT_RE.match(nxt)
+            if m1:
+                pct_val = f"{m1.group(1)}%"
+            elif nxt == "%" and i + 2 < len(lines):
+                m2 = re.match(r"^(\d+(?:\.\d+)?)$", lines[i + 2].strip())
+                if m2:
+                    pct_val = f"{m2.group(1)}%"
+            elif "%" in nxt:
+                m3 = re.search(r"(\d+(?:\.\d+)?)\s*%", nxt)
+                if m3:
+                    pct_val = f"{m3.group(1)}%"
+
+        if not pct_val:
             continue
 
-        pct_match = PCT_RE.match(cur)
-        if pct_match and items and "percentage" not in items[-1]:
-            items[-1]["percentage"] = f"{pct_match.group(1)}%"
-            i += 1
+        # Look backward for the option label
+        option_val = None
+        for j in range(i - 1, max(-1, i - 5), -1):
+            cand = lines[j].strip()
+            if not cand or cand.lower() in NOISE_LINES:
+                continue
+            if POINTS_RE.match(cand) or PCT_RE.match(cand):
+                break
+            cleaned = cand.strip('"').strip("“”").strip()
+            if cleaned:
+                option_val = cleaned
+                break
+
+        if not option_val:
             continue
 
-        option_name = cur.strip('"').strip("“”").strip()
-        if option_name and option_name not in seen:
-            seen.add(option_name)
-            items.append({"option": option_name})
+        key = (option_val, points_val, pct_val)
+        if key in seen:
+            continue
+        seen.add(key)
 
-        i += 1
+        items.append({
+            "option": option_val,
+            "points": points_val,
+            "percentage": pct_val,
+        })
 
-    return total_points, items
+    return items
 
 
 def save_poll_history(
     poll_id: str,
     url: str,
     title: str,
-    total_points: str | None,
-    options: list[dict],
+    items: list[dict],
     date_key: str,
     now_iso: str,
 ) -> int:
@@ -146,13 +126,11 @@ def save_poll_history(
     history_data["page_title"] = title
     days = history_data.get("days", [])
 
-    day_record: dict = {
+    day_record = {
         "date": date_key,
         "updated_at_utc": now_iso,
+        "options": items,
     }
-    if total_points is not None:
-        day_record["total_points"] = total_points
-    day_record["options"] = options
 
     replaced = False
     for idx, entry in enumerate(days):
@@ -192,28 +170,21 @@ async def scrape_one_poll(
             except Exception:
                 pass
 
-            for _ in range(20):
-                body_text = await page.inner_text("body")
-                if "โหวต" in body_text or "vote" in body_text.lower():
-                    break
-                await page.wait_for_timeout(1000)
-
-            await page.wait_for_timeout(800)
+            await page.wait_for_timeout(1200)
             title = (await page.title()).strip()
             body_text = await page.inner_text("body")
             lines = [line.strip() for line in body_text.splitlines() if line.strip()]
-            total_points, options = parse_poll_data(lines)
+            items = parse_scored_items(lines)
 
-            if not options:
-                raise RuntimeError(f"[{poll_id}] Parsed 0 options from rendered page.")
+            if not items:
+                raise RuntimeError(
+                    f"[{poll_id}] No per-item points & percentage rendered in this session."
+                )
         finally:
             await page.close()
 
-    total_days = save_poll_history(poll_id, url, title, total_points, options, date_key, now_iso)
-    print(
-        f"[{poll_id}] Saved {date_key} ({len(options)} options, total={total_points}, "
-        f"{total_days} days) -> docs/history_{poll_id}.json"
-    )
+    total_days = save_poll_history(poll_id, url, title, items, date_key, now_iso)
+    print(f"[{poll_id}] Saved {date_key} ({len(items)} items, {total_days} days)")
 
 
 async def main_async() -> None:
