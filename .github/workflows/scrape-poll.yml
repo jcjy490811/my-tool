@@ -2,8 +2,8 @@ name: Scrape LINE TODAY Poll
 
 on:
   schedule:
-    - cron: "0 * * * *" # 每小时运行一次（UTC）
-  workflow_dispatch: # 允许手动触发
+    - cron: "0 * * * *" # Runs hourly (UTC)
+  workflow_dispatch: # Allows manual trigger
 
 permissions:
   contents: write
@@ -30,14 +30,15 @@ jobs:
       - name: Run poll scraper
         run: python scripts/scrape_poll.py
 
-      - name: Commit and push updated data.json
+      - name: Commit and push updated history.json
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/data.json
+          git add docs/history.json
           if git diff --staged --quiet; then
-            echo "数据无变化，跳过提交"
+            echo "No changes to docs/history.json; skipping commit."
           else
-            git commit -m "chore: update poll data [skip ci]"
+            git commit -m "chore: update poll history [skip ci]"
+            git pull --rebase origin HEAD
             git push
           fi
