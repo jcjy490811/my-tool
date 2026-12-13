@@ -19,11 +19,20 @@ POLL_URLS = [
 ]
 
 DOCS_DIR = Path("docs")
+USER_DATA_DIR = Path.home() / ".line_poll_profile"
 DISPLAY_TZ = ZoneInfo("Asia/Bangkok")
 CONCURRENCY = 3
 
-POINTS_RE = re.compile(r"^([\d,]+(?:\.\d+)?[KkMm]?)\s*(?:points?|คะแนน)$", re.IGNORECASE)
+POINTS_RE = re.compile(
+    r"^([\d,]+(?:\.\d+)?[KkMm]?)\s*(?:points?|คะแนน)$",
+    re.IGNORECASE,
+)
 PCT_RE = re.compile(r"^(\d+(?:\.\d+)?)\s*%$")
+NUM_ONLY_RE = re.compile(r"^(\d+(?:\.\d+)?)$")
+SCORE_ANY_RE = re.compile(
+    r"\d+(?:,\d+)*(?:\.\d+)?[KkMm]?\s*(?:points?|คะแนน)",
+    re.IGNORECASE,
+)
 NOISE_LINES = {
     "",
     "vote",
@@ -37,8 +46,8 @@ NOISE_LINES = {
 
 
 def get_poll_id(url: str) -> str:
-    path_parts = [p for p in urlparse(url).path.split("/") if p]
-    return path_parts[-1] if path_parts else "poll"
+    parts = [p for p in urlparse(url).path.split("/") if p]
+    return parts[-1] if parts else "poll"
 
 
 def parse_scored_items(lines: list[str]) -> list[dict]:
@@ -52,17 +61,14 @@ def parse_scored_items(lines: list[str]) -> list[dict]:
 
         points_val = pts_match.group(1).replace(",", "").strip()
 
-        # Look forward for percentage (handles "6.09%" or split "6.09" + "%")
         pct_val = None
         if i + 1 < len(lines):
             nxt = lines[i + 1].strip()
             m1 = PCT_RE.match(nxt)
             if m1:
                 pct_val = f"{m1.group(1)}%"
-            elif nxt == "%" and i + 2 < len(lines):
-                m2 = re.match(r"^(\d+(?:\.\d+)?)$", lines[i + 2].strip())
-                if m2:
-                    pct_val = f"{m2.group(1)}%"
+            elif NUM_ONLY_RE.match(nxt) and i + 2 < len(lines) and lines[i + 2].strip() == "%":
+                pct_val = f"{nxt}%"
             elif "%" in nxt:
                 m3 = re.search(r"(\d+(?:\.\d+)?)\s*%", nxt)
                 if m3:
@@ -71,7 +77,6 @@ def parse_scored_items(lines: list[str]) -> list[dict]:
         if not pct_val:
             continue
 
-        # Look backward for the option label
         option_val = None
         for j in range(i - 1, max(-1, i - 5), -1):
             cand = lines[j].strip()
@@ -124,24 +129,13 @@ def save_poll_history(
     history_data["poll_id"] = poll_id
     history_data["poll_url"] = url
     history_data["page_title"] = title
-    days = history_data.get("days", [])
+    days = [d for d in history_data.get("days", []) if d.get("date") != date_key]
 
-    day_record = {
+    days.append({
         "date": date_key,
         "updated_at_utc": now_iso,
         "options": items,
-    }
-
-    replaced = False
-    for idx, entry in enumerate(days):
-        if entry.get("date") == date_key:
-            days[idx] = day_record
-            replaced = True
-            break
-
-    if not replaced:
-        days.append(day_record)
-
+    })
     days.sort(key=lambda x: x.get("date", ""))
     history_data["days"] = days
 
@@ -170,7 +164,13 @@ async def scrape_one_poll(
             except Exception:
                 pass
 
-            await page.wait_for_timeout(1200)
+            for _ in range(12):
+                body_text = await page.inner_text("body")
+                if SCORE_ANY_RE.search(body_text):
+                    break
+                await page.wait_for_timeout(1000)
+
+            await page.wait_for_timeout(600)
             title = (await page.title()).strip()
             body_text = await page.inner_text("body")
             lines = [line.strip() for line in body_text.splitlines() if line.strip()]
@@ -187,57 +187,53 @@ async def scrape_one_poll(
     print(f"[{poll_id}] Saved {date_key} ({len(items)} items, {total_days} days)")
 
 
-async def main_async() -> None:
+async def main_async(headless: bool) -> None:
     now_utc = datetime.now(timezone.utc)
     now_iso = now_utc.isoformat()
     date_key = now_utc.astimezone(DISPLAY_TZ).strftime("%Y-%m-%d")
 
+    USER_DATA_DIR.mkdir(parents=True, exist_ok=True)
     sem = asyncio.Semaphore(CONCURRENCY)
     failures = []
 
     async with async_playwright() as p:
-        browser = await p.chromium.launch(
-            headless=True,
-            args=["--disable-blink-features=AutomationControlled"],
-        )
-        context = await browser.new_context(
+        context = await p.chromium.launch_persistent_context(
+            user_data_dir=str(USER_DATA_DIR),
+            headless=headless,
             locale="th-TH",
             timezone_id="Asia/Bangkok",
             viewport={"width": 1280, "height": 900},
-            user_agent=(
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                "AppleWebKit/537.36 (KHTML, like Gecko) "
-                "Chrome/124.0.0.0 Safari/537.36"
-            ),
+            args=["--disable-blink-features=AutomationControlled"],
         )
+        try:
+            tasks = [
+                scrape_one_poll(context, sem, url, date_key, now_iso)
+                for url in POLL_URLS
+            ]
+            results = await asyncio.gather(*tasks, return_exceptions=True)
 
-        async def route_handler(route):
-            if route.request.resource_type in {"media", "font"}:
-                await route.abort()
-            else:
-                await route.continue_()
-
-        await context.route("**/*", route_handler)
-
-        tasks = [
-            scrape_one_poll(context, sem, url, date_key, now_iso)
-            for url in POLL_URLS
-        ]
-        results = await asyncio.gather(*tasks, return_exceptions=True)
-
-        for url, res in zip(POLL_URLS, results):
-            if isinstance(res, Exception):
-                failures.append((url, str(res)))
-                print(f"ERROR scraping {url}: {res}")
-
-        await browser.close()
+            for url, res in zip(POLL_URLS, results):
+                if isinstance(res, Exception):
+                    failures.append((url, str(res)))
+                    print(f"ERROR scraping {url}: {res}")
+        finally:
+            await context.close()
 
     if failures:
         raise RuntimeError(f"Failed {len(failures)}/{len(POLL_URLS)} polls.")
 
 
 def main() -> None:
-    asyncio.run(main_async())
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Scrape poll items using persistent browser session.")
+    parser.add_argument(
+        "--headless",
+        action="store_true",
+        help="Run headless once ~/.line_poll_profile is signed in.",
+    )
+    args = parser.parse_args()
+    asyncio.run(main_async(headless=args.headless))
 
 
 if __name__ == "__main__":
