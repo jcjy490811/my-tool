@@ -28,7 +28,7 @@ jobs:
           playwright install-deps chromium
 
       - name: Run poll scraper
-        run: python scripts/scrape_poll.py
+        run: python scripts/scrape_poll.py --headless
 
       - name: Commit and push updated history.json
         run: |
