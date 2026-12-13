@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LINE TODAY 投票每日趋势表</title>
+  <title>LINE TODAY 每日投票记录</title>
   <style>
     :root {
       --bg: #f6f7f9;
@@ -46,10 +46,11 @@
     .toolbar {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       gap: 10px;
       margin-bottom: 18px;
     }
-    button {
+    select, button {
       border: 1px solid var(--border);
       background: #fff;
       color: var(--text);
@@ -116,7 +117,7 @@
 </head>
 <body>
   <div class="container">
-    <h1 id="title">正在加载每日投票数据...</h1>
+    <h1 id="title">正在加载每日数据...</h1>
     <div class="meta">
       <span id="daysCount">累计天数：0</span>
       <span id="updatedInfo">最后抓取：--</span>
@@ -124,8 +125,13 @@
     </div>
 
     <div class="toolbar">
-      <button id="ascBtn" class="active" type="button">日期正序（旧 → 新）</button>
-      <button id="descBtn" type="button">日期倒序（新 → 旧）</button>
+      <button id="viewColumnsBtn" class="active" type="button">每日一列对比表</button>
+      <button id="viewDailyBtn" type="button">按日期查看明细表</button>
+      <button id="orderBtn" type="button">日期：旧 → 新</button>
+      <label id="datePickerWrap" style="display: none;">
+        选择日期：
+        <select id="dateSelect"></select>
+      </label>
     </div>
 
     <div id="tableContainer" class="table-wrap"></div>
@@ -133,30 +139,36 @@
 
   <script>
     let historyData = null;
-    let dateOrder = "asc"; // "asc" 或 "desc"
+    let viewMode = "columns"; // "columns"（每天一列） 或 "daily"（单日明细）
+    let dateOrder = "asc";     // "asc" 或 "desc"
+    let selectedDate = "";
 
     function escapeHtml(str) {
       return String(str ?? "")
         .replace(/&/g, "&")
         .replace(/</g, "<")
         .replace(/>/g, ">")
-        .replace(/"/g, """);
+        .replace(/"/g, """)
+        .replace(/'/g, "'");
     }
 
-    function renderColumnsByDay() {
-      const days = [...(historyData.days || [])];
-      if (!days.length) {
-        document.getElementById("tableContainer").innerHTML = '<div class="error">暂无每日记录。</div>';
-        return;
-      }
-
+    function getSortedDays() {
+      const days = [...(historyData?.days || [])];
       days.sort((a, b) =>
         dateOrder === "asc"
           ? String(a.date).localeCompare(String(b.date))
           : String(b.date).localeCompare(String(a.date))
       );
+      return days;
+    }
 
-      // 收集所有出现过的选项作为行
+    function renderColumnsByDay() {
+      const days = getSortedDays();
+      if (!days.length) {
+        document.getElementById("tableContainer").innerHTML = '<div class="error">暂无每日记录。</div>';
+        return;
+      }
+
       const optionNames = [];
       const seen = new Set();
       for (const d of days) {
@@ -168,19 +180,18 @@
         }
       }
 
-      // 为每一天建立 选项 -> { points_text, percentage } 的映射
       const dayMaps = days.map((d) => ({
         date: d.date,
         map: new Map((d.options || []).map((o) => [o.option, o])),
       }));
 
-      const headerHtml = [
+      const headerCells = [
         '<th class="sticky-col">选项</th>',
         ...dayMaps.map((dm) => `<th class="num">${escapeHtml(dm.date)}</th>`),
       ].join("");
 
-      const bodyHtml = optionNames.map((optName) => {
-        const colsHtml = dayMaps.map((dm) => {
+      const bodyRows = optionNames.map((optName) => {
+        const cells = dayMaps.map((dm) => {
           const item = dm.map.get(optName);
           if (!item) return '<td class="num">-</td>';
           return `
@@ -190,22 +201,55 @@
             </td>
           `;
         }).join("");
-
-        return `<tr><td class="sticky-col"><strong>${escapeHtml(optName)}</strong></td>${colsHtml}</tr>`;
+        return `<tr><td class="sticky-col"><strong>${escapeHtml(optName)}</strong></td>${cells}</tr>`;
       }).join("");
 
       document.getElementById("tableContainer").innerHTML = `
         <table>
-          <thead><tr>${headerHtml}</tr></thead>
-          <tbody>${bodyHtml}</tbody>
+          <thead><tr>${headerCells}</tr></thead>
+          <tbody>${bodyRows}</tbody>
         </table>
       `;
+    }
+
+    function renderDailyTable() {
+      const days = historyData.days || [];
+      const dayObj = days.find((d) => d.date === selectedDate) || days[days.length - 1];
+      if (!dayObj) {
+        document.getElementById("tableContainer").innerHTML = '<div class="error">暂无每日记录。</div>';
+        return;
+      }
+
+      const rows = dayObj.options || [];
+      const html = `
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>选项</th>
+              <th class="num">分数</th>
+              <th class="num">百分比</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((item, idx) => `
+              <tr>
+                <td>${idx + 1}</td>
+                <td>${escapeHtml(item.option)}</td>
+                <td class="num">${escapeHtml(item.points_text)}</td>
+                <td class="num">${escapeHtml(item.percentage)}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+      document.getElementById("tableContainer").innerHTML = html;
     }
 
     function render() {
       if (!historyData) return;
       const days = historyData.days || [];
-      document.getElementById("title").textContent = historyData.page_title || "LINE TODAY 投票每日趋势表";
+      document.getElementById("title").textContent = historyData.page_title || "LINE TODAY 每日投票记录";
       document.getElementById("daysCount").textContent = `累计天数：${days.length} 天`;
       if (historyData.poll_url) {
         document.getElementById("sourceLink").href = historyData.poll_url;
@@ -218,20 +262,36 @@
           `最新抓取：${Number.isNaN(dt.getTime()) ? latestDay.updated_at_utc : dt.toLocaleString()}`;
       }
 
-      renderColumnsByDay();
+      document.getElementById("viewColumnsBtn").classList.toggle("active", viewMode === "columns");
+      document.getElementById("viewDailyBtn").classList.toggle("active", viewMode === "daily");
+      document.getElementById("orderBtn").style.display = viewMode === "columns" ? "inline-block" : "none";
+      document.getElementById("orderBtn").textContent = dateOrder === "asc" ? "日期：旧 → 新" : "日期：新 → 旧";
+      document.getElementById("datePickerWrap").style.display = viewMode === "daily" ? "inline-block" : "none";
+
+      if (viewMode === "columns") {
+        renderColumnsByDay();
+      } else {
+        renderDailyTable();
+      }
     }
 
-    document.getElementById("ascBtn").addEventListener("click", () => {
-      dateOrder = "asc";
-      document.getElementById("ascBtn").classList.add("active");
-      document.getElementById("descBtn").classList.remove("active");
+    document.getElementById("viewColumnsBtn").addEventListener("click", () => {
+      viewMode = "columns";
       render();
     });
 
-    document.getElementById("descBtn").addEventListener("click", () => {
-      dateOrder = "desc";
-      document.getElementById("descBtn").classList.add("active");
-      document.getElementById("ascBtn").classList.remove("active");
+    document.getElementById("viewDailyBtn").addEventListener("click", () => {
+      viewMode = "daily";
+      render();
+    });
+
+    document.getElementById("orderBtn").addEventListener("click", () => {
+      dateOrder = dateOrder === "asc" ? "desc" : "asc";
+      render();
+    });
+
+    document.getElementById("dateSelect").addEventListener("change", (e) => {
+      selectedDate = e.target.value;
       render();
     });
 
@@ -242,6 +302,12 @@
       })
       .then((data) => {
         historyData = data;
+        const days = data.days || [];
+        const selectEl = document.getElementById("dateSelect");
+        selectEl.innerHTML = [...days].reverse()
+          .map((d) => `<option value="${escapeHtml(d.date)}">${escapeHtml(d.date)}</option>`)
+          .join("");
+        selectedDate = days.length ? days[days.length - 1].date : "";
         render();
       })
       .catch((err) => {
