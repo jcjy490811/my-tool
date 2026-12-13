@@ -35,30 +35,83 @@ console.log(`Event type: ${eventName}`);
 console.log(`Configured cron (UTC): ${cron}`);
 console.log(`Actual start time (UTC): ${actualStart.toISOString()}`);
 
-if (
-  eventName === "schedule" &&
-  (
-    /^\d+ \* \* \* \*$/.test(cron) ||
-    /^0,30 14,15 \* \* \*$/.test(cron)
-  )
-) {
-  const scheduledMinute = Number(cron.split(" ")[0]);
 
-  const scheduledTime = new Date(actualStart);
-  scheduledTime.setUTCMinutes(scheduledMinute, 0, 0);
+if (eventName === "schedule") {
+  let scheduledTime = null;
 
-  if (actualStart < scheduledTime) {
-    scheduledTime.setUTCHours(scheduledTime.getUTCHours() - 1);
+  // Scheduler 1: every hour at minute 37 UTC
+  if (/^\d+ \* \* \* \*$/.test(cron)) {
+    const scheduledMinute = Number(cron.split(" ")[0]);
+
+    scheduledTime = new Date(actualStart);
+    scheduledTime.setUTCMinutes(scheduledMinute, 0, 0);
+
+    if (actualStart < scheduledTime) {
+      scheduledTime.setUTCHours(
+        scheduledTime.getUTCHours() - 1
+      );
+    }
   }
 
-  const delayMs = actualStart - scheduledTime;
-  const delayMinutes = (delayMs / 60000).toFixed(2);
+  // Scheduler 2: 0,30 14,15 * * *
+  // China time: 22:00, 22:30, 23:00, 23:30
+  else if (cron === "0,30 14,15 * * *") {
+    const candidates = [];
 
-  console.log(`Expected scheduled time (UTC): ${scheduledTime.toISOString()}`);
-  console.log(`Actual start time (UTC):       ${actualStart.toISOString()}`);
-  console.log(`Schedule delay: ${delayMinutes} minutes`);
+    // Check today and yesterday (UTC)
+    for (const dayOffset of [-1, 0]) {
+      for (const hour of [14, 15]) {
+        for (const minute of [0, 30]) {
+          const candidate = new Date(actualStart);
+
+          candidate.setUTCDate(
+            candidate.getUTCDate() + dayOffset
+          );
+
+          candidate.setUTCHours(hour, minute, 0, 0);
+
+          if (candidate <= actualStart) {
+            candidates.push(candidate);
+          }
+        }
+      }
+    }
+
+    if (candidates.length > 0) {
+      scheduledTime = candidates.sort(
+        (a, b) => b.getTime() - a.getTime()
+      )[0];
+    }
+  }
+
+  if (scheduledTime) {
+    const delayMinutes = (
+      (actualStart.getTime() - scheduledTime.getTime()) / 60000
+    ).toFixed(2);
+
+    console.log(
+      `Expected scheduled time (UTC): ${scheduledTime.toISOString()}`
+    );
+
+    console.log(
+      `Expected scheduled time (China): ${
+        scheduledTime.toLocaleString("en-US", {
+          timeZone: "Asia/Shanghai",
+          hour12: false
+        })
+      }`
+    );
+
+    console.log(
+      `Actual start time (UTC): ${actualStart.toISOString()}`
+    );
+
+    console.log(`Schedule delay: ${delayMinutes} minutes`);
+  } else {
+    console.log(`Unsupported cron format: ${cron}`);
+  }
 } else {
-  console.log("No scheduled-time comparison (manual or unsupported cron format).");
+  console.log("Manual run: no scheduled-time comparison.");
 }
 
 console.log("===========================================");
