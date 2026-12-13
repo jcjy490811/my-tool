@@ -168,7 +168,17 @@ function previousDate(dateString) {
   ].join("-");
 }
 
-async function getJSON(url) {
+async function parseJSON(response, label) {
+  const text = await response.text();
+
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(`Invalid or empty JSON from ${label}`);
+  }
+}
+
+async function getJSON(url, retries = 1) {
   const response = await fetch(url + "?v=" + Date.now(), {
     cache: "no-store"
   });
@@ -177,7 +187,12 @@ async function getJSON(url) {
     throw new Error(`HTTP ${response.status}: ${url}`);
   }
 
-  return response.json();
+  try {
+    return await parseJSON(response, url);
+  } catch (e) {
+    if (retries > 0) return getJSON(url, retries - 1);
+    throw e;
+  }
 }
 
 async function getLiveData() {
@@ -186,14 +201,14 @@ async function getLiveData() {
       cache: "no-store"
     }).then(async r => {
       if (!r.ok) throw new Error(`VoteCandidate API: ${r.status}`);
-      return r.json();
+      return parseJSON(r, "VoteCandidate API");
     }),
 
     fetch(`${BASE}/VoteBoard`, {
       cache: "no-store"
     }).then(async r => {
       if (!r.ok) throw new Error(`VoteBoard API: ${r.status}`);
-      return r.json();
+      return parseJSON(r, "VoteBoard API");
     })
   ]);
 
@@ -515,18 +530,36 @@ async function load() {
 
     } else {
       const yesterday = previousDate(chinaNow.date);
-      const filename = `${yesterday}.json`;
       let previousSnapshot = null;
+      let baselineHour = null;
 
-      if ((index.dailyFiles || []).includes(filename)) {
-        previousSnapshot = await getJSON(
-          `./data/daily/${filename}`
-        );
+      // Baseline is the earliest recorded hourly snapshot of the previous day.
+      const results = await Promise.all(
+        Array.from({ length: 24 }, (_, h) => String(h).padStart(2, "0"))
+          .map(async hour => {
+            try {
+              return {
+                hour,
+                data: await getJSON(
+                  `./data/hourly/${yesterday}/${yesterday}-${hour}.json`
+                )
+              };
+            } catch {
+              return null;
+            }
+          })
+      );
+
+      const earliest = results.find(Boolean);
+
+      if (earliest) {
+        previousSnapshot = earliest.data;
+        baselineHour = earliest.hour;
       }
 
       const comparisonLabel = previousSnapshot
-        ? `Compared with ${yesterday}`
-        : `No daily snapshot available for ${yesterday}`;
+        ? `Compared with ${yesterday} ${baselineHour}:00 (earliest hourly snapshot)`
+        : `No hourly snapshot available for ${yesterday}`;
 
       status.textContent =
         `Live API data | China date: ${chinaNow.date} | ${comparisonLabel}`;
