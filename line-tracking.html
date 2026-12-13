@@ -27,9 +27,7 @@
     }
     .toolbar {
       display: flex;
-      flex-wrap: wrap;
       gap: 12px;
-      align-items: center;
       margin-bottom: 16px;
     }
     button {
@@ -92,21 +90,21 @@
   <div class="wrap">
     <h1>LINE TODAY Poll Categories</h1>
     <div class="toolbar">
-      <button id="reloadBtn" type="button">Reload All 8 Categories</button>
+      <button id="reloadBtn" type="button">Reload All 8</button>
     </div>
     <div id="categoriesGrid" class="grid"></div>
   </div>
 
   <script>
     const POLL_CATEGORIES = [
-      { id: "vXJNj83", label: "Category 1 (vXJNj83)" },
-      { id: "MLGrk00", label: "Category 2 (MLGrk00)" },
-      { id: "MLGrkM3", label: "Category 3 (MLGrkM3)" },
-      { id: "0M23E0z", label: "Category 4 (0M23E0z)" },
-      { id: "YarVNYB", label: "Category 5 (YarVNYB)" },
-      { id: "vXJY8W3", label: "Category 6 (vXJY8W3)" },
-      { id: "mWvQ1Ee", label: "Category 7 (mWvQ1Ee)" },
-      { id: "wJXNGq5", label: "Category 8 (wJXNGq5)" },
+      { id: "vXJNj83", title: "Vote for Thai Series of the Year (GL)" },
+      { id: "MLGrk00", title: "Vote for Actress in a Series of the Year." },
+      { id: "MLGrkM3", title: "Vote for Couple of the Year (Best Couple)" },
+      { id: "0M23E0z", title: "Vote for Outstanding Thai Series on the Global Stage" },
+      { id: "YarVNYB", title: "Vote for the Outstanding Rising Star Award" },
+      { id: "vXJY8W3", title: "Vote for Series Soundtrack of the Year." },
+      { id: "mWvQ1Ee", title: "Vote for the Actor in a Series of the Year." },
+      { id: "wJXNGq5", title: "Vote for Thai Series of the Year" },
     ];
 
     const gridEl = document.getElementById("categoriesGrid");
@@ -139,7 +137,7 @@
         (a, b) => parsePointsNum(b.points) - parsePointsNum(a.points)
       );
 
-      const heading = cleanText(data && data.page_title) || cat.label;
+      const heading = cat.title || cleanText(data && data.page_title) || cat.id;
       const dateInfo = latestDay && latestDay.date ? `Snapshot: ${latestDay.date}` : "No snapshot yet";
 
       const rowsHtml = sortedOptions.length
@@ -159,7 +157,7 @@
             .join("")
         : `
             <tr>
-              <td class="muted">No item points/percentages recorded yet</td>
+              <td class="muted">No items recorded yet</td>
               <td class="muted">—</td>
               <td class="muted">—</td>
             </tr>
@@ -187,27 +185,24 @@
       `;
     }
 
-    async function loadAllCategories() {
-      gridEl.innerHTML = '<p class="muted">Loading all 8 categories...</p>';
-
+    async function loadAll() {
+      gridEl.innerHTML = '<p class="muted">Loading...</p>';
       const results = await Promise.all(
         POLL_CATEGORIES.map(async (cat) => {
           try {
             const res = await fetch(`./history_${encodeURIComponent(cat.id)}.json?t=${Date.now()}`);
             if (!res.ok) return { cat, data: null };
-            const json = await res.json();
-            return { cat, data: json };
+            return { cat, data: await res.json() };
           } catch (_) {
             return { cat, data: null };
           }
         })
       );
-
       gridEl.innerHTML = results.map(({ cat, data }) => renderCategoryCard(cat, data)).join("");
     }
 
-    reloadBtn.addEventListener("click", loadAllCategories);
-    loadAllCategories();
+    reloadBtn.addEventListener("click", loadAll);
+    loadAll();
   </script>
 </body>
 </html>
