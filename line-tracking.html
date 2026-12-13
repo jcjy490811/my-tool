@@ -56,7 +56,13 @@
     .category-title {
       margin: 0 0 10px;
       font-size: 16px;
+    }
+    .category-title a {
       color: var(--accent);
+      text-decoration: none;
+    }
+    .category-title a:hover {
+      text-decoration: underline;
     }
     .table-wrap {
       overflow-x: auto;
@@ -91,14 +97,46 @@
 
   <script>
     const CATEGORIES = [
-      { id: "vXJNj83", title: "Vote for Thai Series of the Year (GL)" },
-      { id: "MLGrk00", title: "Vote for Actress in a Series of the Year." },
-      { id: "MLGrkM3", title: "Vote for Couple of the Year (Best Couple)" },
-      { id: "0M23E0z", title: "Vote for Outstanding Thai Series on the Global Stage" },
-      { id: "YarVNYB", title: "Vote for the Outstanding Rising Star Award" },
-      { id: "vXJY8W3", title: "Vote for Series Soundtrack of the Year." },
-      { id: "mWvQ1Ee", title: "Vote for the Actor in a Series of the Year." },
-      { id: "wJXNGq5", title: "Vote for Thai Series of the Year" },
+      {
+        id: "vXJNj83",
+        title: "Vote for Thai Series of the Year (GL)",
+        url: "https://today.line.me/th/v3/poll/vXJNj83",
+      },
+      {
+        id: "MLGrk00",
+        title: "Vote for Actress in a Series of the Year.",
+        url: "https://today.line.me/th/v3/poll/MLGrk00",
+      },
+      {
+        id: "MLGrkM3",
+        title: "Vote for Couple of the Year (Best Couple)",
+        url: "https://today.line.me/th/v3/poll/MLGrkM3",
+      },
+      {
+        id: "0M23E0z",
+        title: "Vote for Outstanding Thai Series on the Global Stage",
+        url: "https://today.line.me/th/v3/poll/0M23E0z",
+      },
+      {
+        id: "YarVNYB",
+        title: "Vote for the Outstanding Rising Star Award",
+        url: "https://today.line.me/th/v3/poll/YarVNYB",
+      },
+      {
+        id: "vXJY8W3",
+        title: "Vote for Series Soundtrack of the Year.",
+        url: "https://today.line.me/th/v3/poll/vXJY8W3",
+      },
+      {
+        id: "mWvQ1Ee",
+        title: "Vote for the Actor in a Series of the Year.",
+        url: "https://today.line.me/th/v3/poll/mWvQ1Ee",
+      },
+      {
+        id: "wJXNGq5",
+        title: "Vote for Thai Series of the Year",
+        url: "https://today.line.me/th/v3/poll/wJXNGq5",
+      },
     ];
 
     const gridEl = document.getElementById("categoriesGrid");
@@ -122,6 +160,27 @@
       return s;
     }
 
+    function resolvePollUrl(cat, data) {
+      const candidate = cleanVal(data && data.poll_url) || cleanVal(cat && cat.url);
+      if (!candidate) return null;
+      try {
+        const parsed = new URL(candidate);
+        if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+          return parsed.href;
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function renderHeading(cat, data) {
+      const title = cleanVal(data && data.category_title) || cat.title;
+      const href = resolvePollUrl(cat, data);
+      if (href) {
+        return `<h2 class="category-title"><a href="${href}" target="_blank" rel="noopener noreferrer">${title}</a></h2>`;
+      }
+      return `<h2 class="category-title">${title}</h2>`;
+    }
+
     function formatCell(opt) {
       if (!opt) return '<span class="muted">—</span>';
       const pts = cleanVal(opt.points);
@@ -135,12 +194,12 @@
     function renderCategoryTable(cat, data) {
       const days = Array.isArray(data && data.days) ? [...data.days] : [];
       days.sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
-      const title = cleanVal(data && data.category_title) || cat.title;
+      const headingHtml = renderHeading(cat, data);
 
       if (!days.length) {
         return `
           <section class="category-card">
-            <h2 class="category-title">${title}</h2>
+            ${headingHtml}
             <div class="table-wrap">
               <table>
                 <thead><tr><th>Item</th></tr></thead>
@@ -189,7 +248,7 @@
 
       return `
         <section class="category-card">
-          <h2 class="category-title">${title}</h2>
+          ${headingHtml}
           <div class="table-wrap">
             <table>
               <thead><tr>${headers}</tr></thead>
