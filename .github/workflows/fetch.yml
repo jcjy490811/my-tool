@@ -2,7 +2,11 @@ name: Fetch Vote Data
 
 on:
   schedule:
-    - cron: '41 * * * *'
+    # Existing: every hour at minute 37 (UTC)
+    - cron: '37 * * * *'
+
+    # Additional: every 30 minutes from 22:00 to 23:30 China time
+    - cron: '0,30 14,15 * * *'
   workflow_dispatch:
 
 permissions:
