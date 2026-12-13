@@ -5,48 +5,32 @@
   "days": [
     {
       "date": "2026-12-13",
-      "updated_at_utc": "2026-12-13T06:52:04.832010+00:00",
+      "updated_at_utc": "2026-12-13T07:05:05.013016+00:00",
       "total_points": "10K คะแนน",
       "options": [
         {
-          "option": "ข่มขลัง (Khom Khlang)",
-          "points_text": null,
-          "percentage": null
+          "option": "ข่มขลัง (Khom Khlang)"
         },
         {
-          "option": "นทีร้อยเล่ห์ (The Water)",
-          "points_text": null,
-          "percentage": null
+          "option": "นทีร้อยเล่ห์ (The Water)"
         },
         {
-          "option": "รักได้ไหม (PLS Love)",
-          "points_text": null,
-          "percentage": null
+          "option": "รักได้ไหม (PLS Love)"
         },
         {
-          "option": "วาดฝันวันวิวาห์ (In Love Forever)",
-          "points_text": null,
-          "percentage": null
+          "option": "วาดฝันวันวิวาห์ (In Love Forever)"
         },
         {
-          "option": "โซ่รักอัคนี (The Fire)",
-          "points_text": null,
-          "percentage": null
+          "option": "โซ่รักอัคนี (The Fire)"
         },
         {
-          "option": "คุณแฟนบ้านนอก (Hometown Romance)",
-          "points_text": null,
-          "percentage": null
+          "option": "คุณแฟนบ้านนอก (Hometown Romance)"
         },
         {
-          "option": "รักเติมเต็ม (Fulfill)",
-          "points_text": null,
-          "percentage": null
+          "option": "รักเติมเต็ม (Fulfill)"
         },
         {
-          "option": "หัวใจช้ำรัก (Broken of love)",
-          "points_text": null,
-          "percentage": null
+          "option": "หัวใจช้ำรัก (Broken of love)"
         }
       ]
     }
