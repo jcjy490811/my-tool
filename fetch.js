@@ -35,7 +35,13 @@ console.log(`Event type: ${eventName}`);
 console.log(`Configured cron (UTC): ${cron}`);
 console.log(`Actual start time (UTC): ${actualStart.toISOString()}`);
 
-if (eventName === "schedule" && /^\d+ \* \* \* \*$/.test(cron)) {
+if (
+  eventName === "schedule" &&
+  (
+    /^\d+ \* \* \* \*$/.test(cron) ||
+    /^0,30 14,15 \* \* \*$/.test(cron)
+  )
+) {
   const scheduledMinute = Number(cron.split(" ")[0]);
 
   const scheduledTime = new Date(actualStart);
