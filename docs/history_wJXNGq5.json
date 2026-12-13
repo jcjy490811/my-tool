@@ -1,0 +1,54 @@
+{
+  "poll_id": "wJXNGq5",
+  "poll_url": "https://today.line.me/th/v3/poll/wJXNGq5",
+  "page_title": "โหวตนักแสดงกลุ่มแห่งปี | POLL | LINE TODAY",
+  "days": [
+    {
+      "date": "2026-12-13",
+      "updated_at_utc": "2026-12-13T06:52:04.832010+00:00",
+      "total_points": "3.0K คะแนน",
+      "options": [
+        {
+          "option": "ราคี (The Stain)",
+          "points_text": null,
+          "percentage": null
+        },
+        {
+          "option": "เธอในภาพนั้น (Her in frame)",
+          "points_text": null,
+          "percentage": null
+        },
+        {
+          "option": "จีบซ้ำซ้ำ เฮนรี่จำไม่ได้",
+          "points_text": null,
+          "percentage": null
+        },
+        {
+          "option": "TAME เลี้ยงไม่เชื่อง",
+          "points_text": null,
+          "percentage": null
+        },
+        {
+          "option": "คุณยายวรนาฏ (Inherit)",
+          "points_text": null,
+          "percentage": null
+        },
+        {
+          "option": "ธี่หยด สมิงเขาขวาง",
+          "points_text": null,
+          "percentage": null
+        },
+        {
+          "option": "ข้างบ้าน (Our House)",
+          "points_text": null,
+          "percentage": null
+        },
+        {
+          "option": "คำสารภาพของหมอผี",
+          "points_text": null,
+          "percentage": null
+        }
+      ]
+    }
+  ]
+}

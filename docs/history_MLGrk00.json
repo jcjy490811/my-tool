@@ -1,0 +1,54 @@
+{
+  "poll_id": "MLGrk00",
+  "poll_url": "https://today.line.me/th/v3/poll/MLGrk00",
+  "page_title": "โหวตนักแสดงหญิง ประเภทซีรีส์แห่งปี (Actress in a Series of the Year) | POLL | LINE TODAY",
+  "days": [
+    {
+      "date": "2026-12-13",
+      "updated_at_utc": "2026-12-13T06:52:04.832010+00:00",
+      "total_points": "12K คะแนน",
+      "options": [
+        {
+          "option": "ชาล็อต ออสติน",
+          "points_text": null,
+          "percentage": null
+        },
+        {
+          "option": "หลิงหลิง - ศิริลักษณ์ คอง",
+          "points_text": null,
+          "percentage": null
+        },
+        {
+          "option": "ลีน่า - ลลินา ชูเอ็ทท์",
+          "points_text": null,
+          "percentage": null
+        },
+        {
+          "option": "อิงฟ้า วราหะ",
+          "points_text": null,
+          "percentage": null
+        },
+        {
+          "option": "ปุยนุ่น - วรางค์ศิริ ธนจรัสวรภัทร์",
+          "points_text": null,
+          "percentage": null
+        },
+        {
+          "option": "บิ๊นท์ - สิรีธร ลีห์อร่ามวัฒน์",
+          "points_text": null,
+          "percentage": null
+        },
+        {
+          "option": "ออม กรณ์นภัส เศรษฐรัตนพงศ์",
+          "points_text": null,
+          "percentage": null
+        },
+        {
+          "option": "เอินเอิน - ฟาติมา เดชะวลีกุล",
+          "points_text": null,
+          "percentage": null
+        }
+      ]
+    }
+  ]
+}

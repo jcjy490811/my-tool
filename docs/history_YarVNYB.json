@@ -1,0 +1,54 @@
+{
+  "poll_id": "YarVNYB",
+  "poll_url": "https://today.line.me/th/v3/poll/YarVNYB",
+  "page_title": "โหวต Outstanding Rising Star Award | POLL | LINE TODAY",
+  "days": [
+    {
+      "date": "2026-12-13",
+      "updated_at_utc": "2026-12-13T06:52:04.832010+00:00",
+      "total_points": "10K คะแนน",
+      "options": [
+        {
+          "option": "ชาล็อต ออสติน",
+          "points_text": null,
+          "percentage": null
+        },
+        {
+          "option": "หมิว - ณัชชา เตชะมงคลาภิวัฒน์",
+          "points_text": null,
+          "percentage": null
+        },
+        {
+          "option": "เซฟ - วรพงษ์ วาเลาะ",
+          "points_text": null,
+          "percentage": null
+        },
+        {
+          "option": "ลีน่า - ลลินา ชูเอ็ทท์",
+          "points_text": null,
+          "percentage": null
+        },
+        {
+          "option": "ตี๋ - บุญยเกียรติ วงค์ษาแจ่ม",
+          "points_text": null,
+          "percentage": null
+        },
+        {
+          "option": "เจมส์ - ศุภมงคล วงศ์วิสุทธิ์",
+          "points_text": null,
+          "percentage": null
+        },
+        {
+          "option": "อู่อู๋ - ธนภูมิ เศรษฐสิทธิกุล",
+          "points_text": null,
+          "percentage": null
+        },
+        {
+          "option": "แบงค์ - อาทิตย์ ตั้งวิบูลย์พาณิชย์",
+          "points_text": null,
+          "percentage": null
+        }
+      ]
+    }
+  ]
+}
