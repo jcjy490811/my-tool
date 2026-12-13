@@ -299,22 +299,22 @@ function renderHourGroup(row, currentRows, previousRows, label, isCurrent) {
   `;
 }
 
-function renderHourlyCategory(key, liveData, snapshots, currentHour, showLive = true) {
+function renderHourlyCategory(key, liveData, snapshots, liveLabel, showLive = true) {
   const baseData = showLive ? liveData : snapshots[snapshots.length - 1].data;
   const rows = (baseData[key] || [])
     .slice()
     .sort((a, b) => b.total - a.total);
 
-  // Historical hours followed by current live data.
+  // Historical snapshots followed by current live data.
   const groups = [
     ...snapshots.map((snapshot, i) => ({
-      label: snapshot.hour + ":00",
+      label: snapshot.label ?? snapshot.hour + ":00",
       data: snapshot.data,
       previousData: i > 0 ? snapshots[i - 1].data : null,
       current: false
     })),
     ...(showLive ? [{
-      label: currentHour + ":00 Live",
+      label: liveLabel,
       data: liveData,
       previousData: snapshots.length
         ? snapshots[snapshots.length - 1].data
@@ -363,55 +363,6 @@ function renderHourlyCategory(key, liveData, snapshots, currentHour, showLive = 
                 g.current
               )
             ).join("")}
-          </tr>
-        `).join("")}
-      </tbody>
-    </table>
-    </div>
-  `;
-}
-
-/* Daily keeps the original table layout */
-function renderDailyCategory(key, liveData, previousSnapshot) {
-  const rows = (liveData[key] || []).map(row => {
-    const oldRows = previousSnapshot?.[key] || [];
-    const old = findPrevious(row, oldRows);
-
-    return {
-      ...row,
-      deltaTally: delta(row.tally, old?.tally),
-      deltaFree: delta(row.free, old?.free),
-      deltaTotal: delta(row.total, old?.total)
-    };
-  }).sort((a, b) => b.total - a.total);
-
-  return `
-    <h2>${esc(CATS[key])} <small>(${esc(key)})</small></h2>
-    <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>#</th>
-          <th>Nominee</th>
-          <th>Tally</th>
-          <th>Δ Tally</th>
-          <th>Free Tally</th>
-          <th>Δ Free</th>
-          <th>Total</th>
-          <th>Δ Total</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${rows.map((r, i) => `
-          <tr>
-            <td>${i + 1}</td>
-            <td>${esc(r.name)}</td>
-            <td>${fmt(r.tally)}</td>
-            <td>${formatDelta(r.deltaTally)}</td>
-            <td>${fmt(r.free)}</td>
-            <td>${formatDelta(r.deltaFree)}</td>
-            <td><b>${fmt(r.total)}</b></td>
-            <td>${formatDelta(r.deltaTotal)}</td>
           </tr>
         `).join("")}
       </tbody>
@@ -524,48 +475,50 @@ async function load() {
           key,
           liveData,
           snapshots,
-          chinaNow.hour
+          `${chinaNow.hour}:00 Live`
         )
       ).join("");
 
     } else {
-      const yesterday = previousDate(chinaNow.date);
-      let previousSnapshot = null;
-      let baselineHour = null;
+      // One column group per previous date (its earliest hourly snapshot),
+      // followed by live data.
+      const dates = (index.dailyFiles || [])
+        .map(name => name.replace(".json", ""))
+        .filter(date => date < chinaNow.date)
+        .sort();
 
-      // Baseline is the earliest recorded hourly snapshot of the previous day.
-      const results = await Promise.all(
-        Array.from({ length: 24 }, (_, h) => String(h).padStart(2, "0"))
-          .map(async hour => {
-            try {
-              return {
-                hour,
-                data: await getJSON(
-                  `./data/hourly/${yesterday}/${yesterday}-${hour}.json`
-                )
-              };
-            } catch {
-              return null;
-            }
-          })
-      );
+      const snapshots = (await Promise.all(dates.map(async date => {
+        for (let h = 0; h < 24; h++) {
+          const hour = String(h).padStart(2, "0");
 
-      const earliest = results.find(Boolean);
+          try {
+            return {
+              label: `${date} ${hour}:00`,
+              data: await getJSON(
+                `./data/hourly/${date}/${date}-${hour}.json`
+              )
+            };
+          } catch {
+            // No snapshot for this hour; try the next one.
+          }
+        }
 
-      if (earliest) {
-        previousSnapshot = earliest.data;
-        baselineHour = earliest.hour;
-      }
-
-      const comparisonLabel = previousSnapshot
-        ? `Compared with ${yesterday} ${baselineHour}:00 (earliest hourly snapshot)`
-        : `No hourly snapshot available for ${yesterday}`;
+        return null;
+      }))).filter(Boolean);
 
       status.textContent =
-        `Live API data | China date: ${chinaNow.date} | ${comparisonLabel}`;
+        `Live API data | China date: ${chinaNow.date} | ` +
+        (snapshots.length
+          ? `${snapshots.length} previous date(s), each from its earliest hourly snapshot`
+          : "No previous hourly snapshots available");
 
       out.innerHTML = Object.keys(CATS).map(key =>
-        renderDailyCategory(key, liveData, previousSnapshot)
+        renderHourlyCategory(
+          key,
+          liveData,
+          snapshots,
+          `${chinaNow.date} Live`
+        )
       ).join("");
     }
 
