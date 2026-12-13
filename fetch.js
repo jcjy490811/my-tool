@@ -169,10 +169,11 @@ await fs.writeFile(
 console.log(`Saved hourly: ${hourlyPath}`);
 
 // --------------------------------------------
-// 6. Save daily snapshot at China time 23:xx
+// 6. Save/update daily snapshot from China 22:00
+// through 23:59
 // --------------------------------------------
 
-if (hour === "23") {
+if (hour === "22" || hour === "23") {
   const dailyFilename = `${chinaDate}.json`;
   const dailyPath = `data/daily/${dailyFilename}`;
 
@@ -183,7 +184,8 @@ if (hour === "23") {
     JSON.stringify(byCat, null, 2)
   );
 
-  console.log(`Saved daily: ${dailyPath}`);
+  console.log(`Updated daily snapshot: ${dailyPath}`);
+  console.log(`Snapshot time (China): ${chinaDate} ${hour}`);
 }
 
 // --------------------------------------------
