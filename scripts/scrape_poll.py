@@ -7,15 +7,47 @@ from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 from playwright.async_api import async_playwright
 
-POLL_URLS = [
-    "https://today.line.me/th/v3/poll/vXJNj83",
-    "https://today.line.me/th/v3/poll/MLGrk00",
-    "https://today.line.me/th/v3/poll/MLGrkM3",
-    "https://today.line.me/th/v3/poll/0M23E0z",
-    "https://today.line.me/th/v3/poll/YarVNYB",
-    "https://today.line.me/th/v3/poll/vXJY8W3",
-    "https://today.line.me/th/v3/poll/mWvQ1Ee",
-    "https://today.line.me/th/v3/poll/wJXNGq5",
+POLL_SOURCES = [
+    {
+        "id": "vXJNj83",
+        "title": "Vote for Thai Series of the Year (GL)",
+        "url": "https://today.line.me/th/v3/poll/vXJNj83",
+    },
+    {
+        "id": "MLGrk00",
+        "title": "Vote for Actress in a Series of the Year.",
+        "url": "https://today.line.me/th/v3/poll/MLGrk00",
+    },
+    {
+        "id": "MLGrkM3",
+        "title": "Vote for Couple of the Year (Best Couple)",
+        "url": "https://today.line.me/th/v3/poll/MLGrkM3",
+    },
+    {
+        "id": "0M23E0z",
+        "title": "Vote for Outstanding Thai Series on the Global Stage",
+        "url": "https://today.line.me/th/v3/poll/0M23E0z",
+    },
+    {
+        "id": "YarVNYB",
+        "title": "Vote for the Outstanding Rising Star Award",
+        "url": "https://today.line.me/th/v3/poll/YarVNYB",
+    },
+    {
+        "id": "vXJY8W3",
+        "title": "Vote for Series Soundtrack of the Year.",
+        "url": "https://today.line.me/th/v3/poll/vXJY8W3",
+    },
+    {
+        "id": "mWvQ1Ee",
+        "title": "Vote for the Actor in a Series of the Year.",
+        "url": "https://today.line.me/th/v3/poll/mWvQ1Ee",
+    },
+    {
+        "id": "wJXNGq5",
+        "title": "Vote for Thai Series of the Year",
+        "url": "https://today.line.me/th/v3/poll/wJXNGq5",
+    },
 ]
 
 DOCS_DIR = Path("docs")
@@ -45,9 +77,26 @@ NOISE_LINES = {
 }
 
 
-def get_poll_id(url: str) -> str:
-    parts = [p for p in urlparse(url).path.split("/") if p]
+def resolve_poll_id(source: dict) -> str:
+    if source.get("id"):
+        return source["id"]
+    parts = [p for p in urlparse(source["url"]).path.split("/") if p]
     return parts[-1] if parts else "poll"
+
+
+def parse_points_number(raw: str) -> float:
+    s = raw.strip().replace(",", "")
+    if not s:
+        return -1.0
+    suffix = s[-1].lower()
+    try:
+        if suffix == "k":
+            return float(s[:-1]) * 1000.0
+        if suffix == "m":
+            return float(s[:-1]) * 1000000.0
+        return float(s)
+    except ValueError:
+        return -1.0
 
 
 def parse_scored_items(lines: list[str]) -> list[dict]:
@@ -103,15 +152,16 @@ def parse_scored_items(lines: list[str]) -> list[dict]:
             "percentage": pct_val,
         })
 
+    items.sort(key=lambda x: parse_points_number(x["points"]), reverse=True)
     return items
 
 
-def save_poll_history(
+def overwrite_current_date_history(
     poll_id: str,
     url: str,
-    title: str,
+    category_title: str,
     items: list[dict],
-    date_key: str,
+    mm_dd: str,
     now_iso: str,
 ) -> int:
     history_path = DOCS_DIR / f"history_{poll_id}.json"
@@ -122,17 +172,17 @@ def save_poll_history(
         history_data = {
             "poll_id": poll_id,
             "poll_url": url,
-            "page_title": title,
+            "category_title": category_title,
             "days": [],
         }
 
     history_data["poll_id"] = poll_id
     history_data["poll_url"] = url
-    history_data["page_title"] = title
-    days = [d for d in history_data.get("days", []) if d.get("date") != date_key]
+    history_data["category_title"] = category_title
 
+    days = [d for d in history_data.get("days", []) if d.get("date") != mm_dd]
     days.append({
-        "date": date_key,
+        "date": mm_dd,
         "updated_at_utc": now_iso,
         "options": items,
     })
@@ -150,11 +200,14 @@ def save_poll_history(
 async def scrape_one_poll(
     context,
     sem: asyncio.Semaphore,
-    url: str,
-    date_key: str,
+    source: dict,
+    mm_dd: str,
     now_iso: str,
 ) -> None:
-    poll_id = get_poll_id(url)
+    poll_id = resolve_poll_id(source)
+    url = source["url"]
+    category_title = source["title"]
+
     async with sem:
         page = await context.new_page()
         try:
@@ -171,7 +224,6 @@ async def scrape_one_poll(
                 await page.wait_for_timeout(1000)
 
             await page.wait_for_timeout(600)
-            title = (await page.title()).strip()
             body_text = await page.inner_text("body")
             lines = [line.strip() for line in body_text.splitlines() if line.strip()]
             items = parse_scored_items(lines)
@@ -183,14 +235,16 @@ async def scrape_one_poll(
         finally:
             await page.close()
 
-    total_days = save_poll_history(poll_id, url, title, items, date_key, now_iso)
-    print(f"[{poll_id}] Saved {date_key} ({len(items)} items, {total_days} days)")
+    total_days = overwrite_current_date_history(
+        poll_id, url, category_title, items, mm_dd, now_iso
+    )
+    print(f"[{poll_id}] {category_title} -> overwrote {mm_dd} ({len(items)} items, {total_days} days)")
 
 
 async def main_async(headless: bool) -> None:
     now_utc = datetime.now(timezone.utc)
     now_iso = now_utc.isoformat()
-    date_key = now_utc.astimezone(DISPLAY_TZ).strftime("%Y-%m-%d")
+    mm_dd = now_utc.astimezone(DISPLAY_TZ).strftime("%m-%d")
 
     USER_DATA_DIR.mkdir(parents=True, exist_ok=True)
     sem = asyncio.Semaphore(CONCURRENCY)
@@ -207,30 +261,32 @@ async def main_async(headless: bool) -> None:
         )
         try:
             tasks = [
-                scrape_one_poll(context, sem, url, date_key, now_iso)
-                for url in POLL_URLS
+                scrape_one_poll(context, sem, src, mm_dd, now_iso)
+                for src in POLL_SOURCES
             ]
             results = await asyncio.gather(*tasks, return_exceptions=True)
 
-            for url, res in zip(POLL_URLS, results):
+            for src, res in zip(POLL_SOURCES, results):
                 if isinstance(res, Exception):
-                    failures.append((url, str(res)))
-                    print(f"ERROR scraping {url}: {res}")
+                    failures.append((src["id"], str(res)))
+                    print(f"ERROR scraping {src['id']}: {res}")
         finally:
             await context.close()
 
     if failures:
-        raise RuntimeError(f"Failed {len(failures)}/{len(POLL_URLS)} polls.")
+        raise RuntimeError(f"Failed {len(failures)}/{len(POLL_SOURCES)} polls.")
 
 
 def main() -> None:
     import argparse
 
-    parser = argparse.ArgumentParser(description="Scrape poll items using persistent browser session.")
+    parser = argparse.ArgumentParser(
+        description="Hourly poll scraper overwriting the current MM-DD snapshot."
+    )
     parser.add_argument(
         "--headless",
         action="store_true",
-        help="Run headless once ~/.line_poll_profile is signed in.",
+        help="Run headless using persistent session in ~/.line_poll_profile.",
     )
     args = parser.parse_args()
     asyncio.run(main_async(headless=args.headless))
