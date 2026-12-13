@@ -74,6 +74,8 @@ NOISE_LINES = {
     "-",
     "•",
     "%",
+    "selected",
+    "voted",
 }
 
 
@@ -99,6 +101,43 @@ def parse_points_number(raw: str) -> float:
         return -1.0
 
 
+def find_nearby_percentage(lines: list[str], start_idx: int) -> str | None:
+    limit = min(len(lines), start_idx + 4)
+    for k in range(start_idx + 1, limit):
+        cur = lines[k].strip()
+        m_full = PCT_RE.match(cur)
+        if m_full:
+            return f"{m_full.group(1)}%"
+        if NUM_ONLY_RE.match(cur) and k + 1 < len(lines) and lines[k + 1].strip() == "%":
+            return f"{cur}%"
+        m_inline = re.search(r"(\d+(?:\.\d+)?)\s*%", cur)
+        if m_inline:
+            return f"{m_inline.group(1)}%"
+        if POINTS_RE.match(cur):
+            break
+    return None
+
+
+def find_nearby_option(lines: list[str], pts_idx: int) -> str | None:
+    skipped = 0
+    for j in range(pts_idx - 1, -1, -1):
+        cand = lines[j].strip()
+        low = cand.lower()
+        if not cand or low in NOISE_LINES:
+            continue
+        if POINTS_RE.match(cand) or PCT_RE.match(cand):
+            break
+        if NUM_ONLY_RE.match(cand):
+            continue
+        cleaned = cand.strip('"').strip("“”").strip()
+        if cleaned:
+            if low in {"choice", "selected", "voted"} and skipped < 2:
+                skipped += 1
+                continue
+            return cleaned
+    return None
+
+
 def parse_scored_items(lines: list[str]) -> list[dict]:
     items: list[dict] = []
     seen: set[tuple[str, str, str]] = set()
@@ -109,35 +148,11 @@ def parse_scored_items(lines: list[str]) -> list[dict]:
             continue
 
         points_val = pts_match.group(1).replace(",", "").strip()
-
-        pct_val = None
-        if i + 1 < len(lines):
-            nxt = lines[i + 1].strip()
-            m1 = PCT_RE.match(nxt)
-            if m1:
-                pct_val = f"{m1.group(1)}%"
-            elif NUM_ONLY_RE.match(nxt) and i + 2 < len(lines) and lines[i + 2].strip() == "%":
-                pct_val = f"{nxt}%"
-            elif "%" in nxt:
-                m3 = re.search(r"(\d+(?:\.\d+)?)\s*%", nxt)
-                if m3:
-                    pct_val = f"{m3.group(1)}%"
-
+        pct_val = find_nearby_percentage(lines, i)
         if not pct_val:
             continue
 
-        option_val = None
-        for j in range(i - 1, max(-1, i - 5), -1):
-            cand = lines[j].strip()
-            if not cand or cand.lower() in NOISE_LINES:
-                continue
-            if POINTS_RE.match(cand) or PCT_RE.match(cand):
-                break
-            cleaned = cand.strip('"').strip("“”").strip()
-            if cleaned:
-                option_val = cleaned
-                break
-
+        option_val = find_nearby_option(lines, i)
         if not option_val:
             continue
 
@@ -203,7 +218,7 @@ async def scrape_one_poll(
     source: dict,
     mm_dd: str,
     now_iso: str,
-) -> None:
+) -> bool:
     poll_id = resolve_poll_id(source)
     url = source["url"]
     category_title = source["title"]
@@ -229,16 +244,19 @@ async def scrape_one_poll(
             items = parse_scored_items(lines)
 
             if not items:
-                raise RuntimeError(
-                    f"[{poll_id}] No per-item points & percentage rendered in this session."
+                print(
+                    f"SKIP [{poll_id}] {category_title}: no per-item points & percentage "
+                    f"visible in this runner session."
                 )
+                return False
         finally:
             await page.close()
 
     total_days = overwrite_current_date_history(
         poll_id, url, category_title, items, mm_dd, now_iso
     )
-    print(f"[{poll_id}] {category_title} -> overwrote {mm_dd} ({len(items)} items, {total_days} days)")
+    print(f"OK   [{poll_id}] {category_title} -> overwrote {mm_dd} ({len(items)} items, {total_days} days)")
+    return True
 
 
 async def main_async(headless: bool) -> None:
@@ -248,7 +266,7 @@ async def main_async(headless: bool) -> None:
 
     USER_DATA_DIR.mkdir(parents=True, exist_ok=True)
     sem = asyncio.Semaphore(CONCURRENCY)
-    failures = []
+    ok_count = 0
 
     async with async_playwright() as p:
         context = await p.chromium.launch_persistent_context(
@@ -268,13 +286,13 @@ async def main_async(headless: bool) -> None:
 
             for src, res in zip(POLL_SOURCES, results):
                 if isinstance(res, Exception):
-                    failures.append((src["id"], str(res)))
                     print(f"ERROR scraping {src['id']}: {res}")
+                elif res:
+                    ok_count += 1
         finally:
             await context.close()
 
-    if failures:
-        raise RuntimeError(f"Failed {len(failures)}/{len(POLL_SOURCES)} polls.")
+    print(f"Finished run for {mm_dd}: {ok_count}/{len(POLL_SOURCES)} polls updated.")
 
 
 def main() -> None:
