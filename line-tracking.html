@@ -1,69 +1,69 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LINE TODAY 每日投票记录</title>
+  <title>LINE TODAY Poll Categories (Sorted by Points)</title>
   <style>
     :root {
-      --bg: #f6f7f9;
-      --card: #ffffff;
-      --text: #18191c;
-      --muted: #6b7280;
-      --accent: #06c755;
-      --border: #e5e7eb;
+      color-scheme: light dark;
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
     }
-    * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 24px 16px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Noto Sans CJK SC", sans-serif;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
+      padding: 20px;
     }
-    .container {
+    .wrap {
       max-width: 1120px;
       margin: 0 auto;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 24px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
-    }
-    h1 {
-      margin: 0 0 8px;
-      font-size: 20px;
-      line-height: 1.4;
-    }
-    .meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      font-size: 13px;
-      color: var(--muted);
-      margin-bottom: 18px;
     }
     .toolbar {
       display: flex;
       flex-wrap: wrap;
+      gap: 12px;
       align-items: center;
-      gap: 10px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
-    select, button {
-      border: 1px solid var(--border);
-      background: #fff;
+    button {
+      background: var(--card);
       color: var(--text);
-      padding: 7px 12px;
+      border: 1px solid var(--border);
       border-radius: 8px;
-      font-size: 13px;
+      padding: 8px 14px;
+      font-size: 14px;
       cursor: pointer;
     }
-    button.active {
+    button:hover {
       border-color: var(--accent);
-      background: rgba(6, 199, 85, 0.12);
-      color: #047832;
-      font-weight: 600;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 18px;
+    }
+    .category-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .category-title {
+      margin: 0 0 4px;
+      font-size: 16px;
+      color: var(--accent);
+    }
+    .category-meta {
+      margin: 0 0 12px;
+      font-size: 12px;
+      color: var(--muted);
     }
     .table-wrap {
       overflow-x: auto;
@@ -71,249 +71,143 @@
     table {
       width: 100%;
       border-collapse: collapse;
+      font-size: 13px;
     }
     th, td {
-      padding: 10px 12px;
+      padding: 8px 10px;
       border-bottom: 1px solid var(--border);
-      font-size: 14px;
       text-align: left;
     }
-    th {
-      color: var(--muted);
-      font-size: 13px;
-      font-weight: 600;
-      background: #fafafa;
-      white-space: nowrap;
-    }
-    th.sticky-col, td.sticky-col {
-      position: sticky;
-      left: 0;
-      background: #fff;
-      z-index: 1;
-      border-right: 1px solid var(--border);
-    }
-    th.sticky-col {
-      background: #fafafa;
-      z-index: 2;
-    }
-    .num {
+    th:nth-child(2), td:nth-child(2),
+    th:nth-child(3), td:nth-child(3) {
       text-align: right;
       white-space: nowrap;
-      font-variant-numeric: tabular-nums;
     }
-    .sub {
+    .muted {
       color: var(--muted);
-      font-size: 12px;
-      margin-left: 4px;
-    }
-    .error {
-      color: #dc2626;
-      background: #fef2f2;
-      padding: 12px;
-      border-radius: 8px;
-      font-size: 14px;
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1 id="title">正在加载每日数据...</h1>
-    <div class="meta">
-      <span id="daysCount">累计天数：0</span>
-      <span id="updatedInfo">最后抓取：--</span>
-      <a id="sourceLink" href="#" target="_blank" rel="noopener noreferrer">原投票链接</a>
-    </div>
-
+  <div class="wrap">
+    <h1>LINE TODAY Poll Categories</h1>
     <div class="toolbar">
-      <button id="viewColumnsBtn" class="active" type="button">每日一列对比表</button>
-      <button id="viewDailyBtn" type="button">按日期查看明细表</button>
-      <button id="orderBtn" type="button">日期：旧 → 新</button>
-      <label id="datePickerWrap" style="display: none;">
-        选择日期：
-        <select id="dateSelect"></select>
-      </label>
+      <button id="reloadBtn" type="button">Reload All 8 Categories</button>
     </div>
-
-    <div id="tableContainer" class="table-wrap"></div>
+    <div id="categoriesGrid" class="grid"></div>
   </div>
 
   <script>
-    let historyData = null;
-    let viewMode = "columns"; // "columns"（每天一列） 或 "daily"（单日明细）
-    let dateOrder = "asc";     // "asc" 或 "desc"
-    let selectedDate = "";
+    const POLL_CATEGORIES = [
+      { id: "vXJNj83", label: "Category 1 (vXJNj83)" },
+      { id: "MLGrk00", label: "Category 2 (MLGrk00)" },
+      { id: "MLGrkM3", label: "Category 3 (MLGrkM3)" },
+      { id: "0M23E0z", label: "Category 4 (0M23E0z)" },
+      { id: "YarVNYB", label: "Category 5 (YarVNYB)" },
+      { id: "vXJY8W3", label: "Category 6 (vXJY8W3)" },
+      { id: "mWvQ1Ee", label: "Category 7 (mWvQ1Ee)" },
+      { id: "wJXNGq5", label: "Category 8 (wJXNGq5)" },
+    ];
 
-    function escapeHtml(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
-        .replace(/"/g, """)
-        .replace(/'/g, "'");
+    const gridEl = document.getElementById("categoriesGrid");
+    const reloadBtn = document.getElementById("reloadBtn");
+
+    function parsePointsNum(raw) {
+      if (raw == null) return -1;
+      const s = String(raw).trim().replace(/,/g, "");
+      if (!s) return -1;
+      const suffix = s.slice(-1).toLowerCase();
+      if (suffix === "k") return parseFloat(s.slice(0, -1)) * 1000;
+      if (suffix === "m") return parseFloat(s.slice(0, -1)) * 1000000;
+      const num = parseFloat(s);
+      return Number.isNaN(num) ? -1 : num;
     }
 
-    function getSortedDays() {
-      const days = [...(historyData?.days || [])];
-      days.sort((a, b) =>
-        dateOrder === "asc"
-          ? String(a.date).localeCompare(String(b.date))
-          : String(b.date).localeCompare(String(a.date))
+    function cleanText(val) {
+      if (val == null) return null;
+      const s = String(val).trim();
+      if (!s || s.toLowerCase() === "null" || s.toLowerCase() === "undefined") return null;
+      return s;
+    }
+
+    function renderCategoryCard(cat, data) {
+      const days = Array.isArray(data && data.days) ? data.days : [];
+      const latestDay = days.length ? days[days.length - 1] : null;
+      const rawOptions = latestDay && Array.isArray(latestDay.options) ? latestDay.options : [];
+
+      const sortedOptions = [...rawOptions].sort(
+        (a, b) => parsePointsNum(b.points) - parsePointsNum(a.points)
       );
-      return days;
-    }
 
-    function renderColumnsByDay() {
-      const days = getSortedDays();
-      if (!days.length) {
-        document.getElementById("tableContainer").innerHTML = '<div class="error">暂无每日记录。</div>';
-        return;
-      }
+      const heading = cleanText(data && data.page_title) || cat.label;
+      const dateInfo = latestDay && latestDay.date ? `Snapshot: ${latestDay.date}` : "No snapshot yet";
 
-      const optionNames = [];
-      const seen = new Set();
-      for (const d of days) {
-        for (const opt of (d.options || [])) {
-          if (!seen.has(opt.option)) {
-            seen.add(opt.option);
-            optionNames.push(opt.option);
-          }
-        }
-      }
-
-      const dayMaps = days.map((d) => ({
-        date: d.date,
-        map: new Map((d.options || []).map((o) => [o.option, o])),
-      }));
-
-      const headerCells = [
-        '<th class="sticky-col">选项</th>',
-        ...dayMaps.map((dm) => `<th class="num">${escapeHtml(dm.date)}</th>`),
-      ].join("");
-
-      const bodyRows = optionNames.map((optName) => {
-        const cells = dayMaps.map((dm) => {
-          const item = dm.map.get(optName);
-          if (!item) return '<td class="num">-</td>';
-          return `
-            <td class="num">
-              <span>${escapeHtml(item.points_text)}</span>
-              <span class="sub">(${escapeHtml(item.percentage)})</span>
-            </td>
-          `;
-        }).join("");
-        return `<tr><td class="sticky-col"><strong>${escapeHtml(optName)}</strong></td>${cells}</tr>`;
-      }).join("");
-
-      document.getElementById("tableContainer").innerHTML = `
-        <table>
-          <thead><tr>${headerCells}</tr></thead>
-          <tbody>${bodyRows}</tbody>
-        </table>
-      `;
-    }
-
-    function renderDailyTable() {
-      const days = historyData.days || [];
-      const dayObj = days.find((d) => d.date === selectedDate) || days[days.length - 1];
-      if (!dayObj) {
-        document.getElementById("tableContainer").innerHTML = '<div class="error">暂无每日记录。</div>';
-        return;
-      }
-
-      const rows = dayObj.options || [];
-      const html = `
-        <table>
-          <thead>
+      const rowsHtml = sortedOptions.length
+        ? sortedOptions
+            .map((opt) => {
+              const name = cleanText(opt.option) || "—";
+              const pts = cleanText(opt.points) || "—";
+              const pct = cleanText(opt.percentage) || "—";
+              return `
+                <tr>
+                  <td>${name}</td>
+                  <td>${pts}</td>
+                  <td>${pct}</td>
+                </tr>
+              `;
+            })
+            .join("")
+        : `
             <tr>
-              <th>#</th>
-              <th>选项</th>
-              <th class="num">分数</th>
-              <th class="num">百分比</th>
+              <td class="muted">No item points/percentages recorded yet</td>
+              <td class="muted">—</td>
+              <td class="muted">—</td>
             </tr>
-          </thead>
-          <tbody>
-            ${rows.map((item, idx) => `
-              <tr>
-                <td>${idx + 1}</td>
-                <td>${escapeHtml(item.option)}</td>
-                <td class="num">${escapeHtml(item.points_text)}</td>
-                <td class="num">${escapeHtml(item.percentage)}</td>
-              </tr>
-            `).join("")}
-          </tbody>
-        </table>
+          `;
+
+      return `
+        <section class="category-card">
+          <h2 class="category-title">${heading}</h2>
+          <p class="category-meta">${cat.id} • ${dateInfo}</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Points</th>
+                  <th>%</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml}
+              </tbody>
+            </table>
+          </div>
+        </section>
       `;
-      document.getElementById("tableContainer").innerHTML = html;
     }
 
-    function render() {
-      if (!historyData) return;
-      const days = historyData.days || [];
-      document.getElementById("title").textContent = historyData.page_title || "LINE TODAY 每日投票记录";
-      document.getElementById("daysCount").textContent = `累计天数：${days.length} 天`;
-      if (historyData.poll_url) {
-        document.getElementById("sourceLink").href = historyData.poll_url;
-      }
+    async function loadAllCategories() {
+      gridEl.innerHTML = '<p class="muted">Loading all 8 categories...</p>';
 
-      const latestDay = days[days.length - 1];
-      if (latestDay && latestDay.updated_at_utc) {
-        const dt = new Date(latestDay.updated_at_utc);
-        document.getElementById("updatedInfo").textContent =
-          `最新抓取：${Number.isNaN(dt.getTime()) ? latestDay.updated_at_utc : dt.toLocaleString()}`;
-      }
+      const results = await Promise.all(
+        POLL_CATEGORIES.map(async (cat) => {
+          try {
+            const res = await fetch(`./history_${encodeURIComponent(cat.id)}.json?t=${Date.now()}`);
+            if (!res.ok) return { cat, data: null };
+            const json = await res.json();
+            return { cat, data: json };
+          } catch (_) {
+            return { cat, data: null };
+          }
+        })
+      );
 
-      document.getElementById("viewColumnsBtn").classList.toggle("active", viewMode === "columns");
-      document.getElementById("viewDailyBtn").classList.toggle("active", viewMode === "daily");
-      document.getElementById("orderBtn").style.display = viewMode === "columns" ? "inline-block" : "none";
-      document.getElementById("orderBtn").textContent = dateOrder === "asc" ? "日期：旧 → 新" : "日期：新 → 旧";
-      document.getElementById("datePickerWrap").style.display = viewMode === "daily" ? "inline-block" : "none";
-
-      if (viewMode === "columns") {
-        renderColumnsByDay();
-      } else {
-        renderDailyTable();
-      }
+      gridEl.innerHTML = results.map(({ cat, data }) => renderCategoryCard(cat, data)).join("");
     }
 
-    document.getElementById("viewColumnsBtn").addEventListener("click", () => {
-      viewMode = "columns";
-      render();
-    });
-
-    document.getElementById("viewDailyBtn").addEventListener("click", () => {
-      viewMode = "daily";
-      render();
-    });
-
-    document.getElementById("orderBtn").addEventListener("click", () => {
-      dateOrder = dateOrder === "asc" ? "desc" : "asc";
-      render();
-    });
-
-    document.getElementById("dateSelect").addEventListener("change", (e) => {
-      selectedDate = e.target.value;
-      render();
-    });
-
-    fetch("./history.json?t=" + Date.now())
-      .then((res) => {
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        return res.json();
-      })
-      .then((data) => {
-        historyData = data;
-        const days = data.days || [];
-        const selectEl = document.getElementById("dateSelect");
-        selectEl.innerHTML = [...days].reverse()
-          .map((d) => `<option value="${escapeHtml(d.date)}">${escapeHtml(d.date)}</option>`)
-          .join("");
-        selectedDate = days.length ? days[days.length - 1].date : "";
-        render();
-      })
-      .catch((err) => {
-        document.getElementById("tableContainer").innerHTML =
-          `<div class="error">读取 history.json 失败：${escapeHtml(err.message)}（请先运行一次 GitHub Actions 生成 history.json）</div>`;
-      });
+    reloadBtn.addEventListener("click", loadAllCategories);
+    loadAllCategories();
   </script>
 </body>
 </html>
