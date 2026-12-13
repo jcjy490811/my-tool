@@ -2,12 +2,28 @@ import json
 import re
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 from playwright.sync_api import sync_playwright
 
-POLL_URL = "https://today.line.me/th/v3/poll/vXJNj83"
-HISTORY_PATH = Path("docs/history.json")
+POLL_URLS = [
+    "https://today.line.me/th/v3/poll/vXJNj83",
+    "https://today.line.me/th/v3/poll/MLGrk00",
+    "https://today.line.me/th/v3/poll/MLGrkM3",
+    "https://today.line.me/th/v3/poll/0M23E0z",
+    "https://today.line.me/th/v3/poll/YarVNYB",
+    "https://today.line.me/th/v3/poll/vXJY8W3",
+    "https://today.line.me/th/v3/poll/mWvQ1Ee",
+    "https://today.line.me/th/v3/poll/wJXNGq5",
+]
+
+DOCS_DIR = Path("docs")
 DISPLAY_TZ = ZoneInfo("Asia/Bangkok")
+
+
+def get_poll_id(url: str) -> str:
+    path_parts = [p for p in urlparse(url).path.split("/") if p]
+    return path_parts[-1] if path_parts else "poll"
 
 
 def parse_poll_lines(lines: list[str]) -> list[dict]:
@@ -15,7 +31,6 @@ def parse_poll_lines(lines: list[str]) -> list[dict]:
     seen = set()
 
     for i, line in enumerate(lines):
-        # Match lines like "547 points", "8.9K points", or "547 คะแนน"
         pts_match = re.match(
             r"^([\d,]+(?:\.\d+)?[KkMm]?)\s*(?:points?|คะแนน)$",
             line,
@@ -26,13 +41,16 @@ def parse_poll_lines(lines: list[str]) -> list[dict]:
 
         raw_points = pts_match.group(1).replace(",", "")
 
-        # Walk backward to find the option title line (skipping UI labels like "choice")
         option = ""
         for j in range(i - 1, max(-1, i - 4), -1):
             candidate = lines[j].strip()
             if not candidate or candidate.lower() in {"choice", "vote", "โหวต"}:
                 continue
-            if re.match(r"^([\d,]+(?:\.\d+)?[KkMm]?)\s*(?:points?|คะแนน)$", candidate, re.IGNORECASE):
+            if re.match(
+                r"^([\d,]+(?:\.\d+)?[KkMm]?)\s*(?:points?|คะแนน)$",
+                candidate,
+                re.IGNORECASE,
+            ):
                 break
             if re.match(r"^[\d.]+\s*%?$", candidate):
                 break
@@ -67,21 +85,13 @@ def parse_poll_lines(lines: list[str]) -> list[dict]:
     return items
 
 
-def main() -> None:
-    with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
-        context = browser.new_context(
-            locale="th-TH",
-            user_agent=(
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                "AppleWebKit/537.36 (KHTML, like Gecko) "
-                "Chrome/124.0.0.0 Safari/537.36"
-            ),
-        )
-        page = context.new_page()
-        page.goto(POLL_URL, wait_until="domcontentloaded", timeout=45000)
+def scrape_one_poll(context, url: str, date_key: str, now_iso: str) -> None:
+    poll_id = get_poll_id(url)
+    history_path = DOCS_DIR / f"history_{poll_id}.json"
 
-        # Wait until rendered poll scores and percentages appear
+    page = context.new_page()
+    try:
+        page.goto(url, wait_until="domcontentloaded", timeout=45000)
         page.wait_for_function(
             """() => {
                 const text = document.body ? document.body.innerText : '';
@@ -95,31 +105,30 @@ def main() -> None:
         body_text = page.inner_text("body")
         lines = [line.strip() for line in body_text.splitlines() if line.strip()]
         options = parse_poll_lines(lines)
-
-        browser.close()
+    finally:
+        page.close()
 
     if not options:
-        raise RuntimeError("No poll options parsed from rendered page.")
+        raise RuntimeError(f"[{poll_id}] No poll options parsed from rendered page.")
 
-    now_utc = datetime.now(timezone.utc)
-    date_key = now_utc.astimezone(DISPLAY_TZ).strftime("%Y-%m-%d")
-
-    if HISTORY_PATH.exists():
-        history_data = json.loads(HISTORY_PATH.read_text(encoding="utf-8"))
+    if history_path.exists():
+        history_data = json.loads(history_path.read_text(encoding="utf-8"))
     else:
         history_data = {
-            "poll_url": POLL_URL,
+            "poll_id": poll_id,
+            "poll_url": url,
             "page_title": title,
             "days": [],
         }
 
-    history_data["poll_url"] = POLL_URL
+    history_data["poll_id"] = poll_id
+    history_data["poll_url"] = url
     history_data["page_title"] = title
     days = history_data.get("days", [])
 
     day_record = {
         "date": date_key,
-        "updated_at_utc": now_utc.isoformat(),
+        "updated_at_utc": now_iso,
         "options": options,
     }
 
@@ -136,12 +145,43 @@ def main() -> None:
     days.sort(key=lambda x: x.get("date", ""))
     history_data["days"] = days
 
-    HISTORY_PATH.parent.mkdir(parents=True, exist_ok=True)
-    HISTORY_PATH.write_text(
+    history_path.parent.mkdir(parents=True, exist_ok=True)
+    history_path.write_text(
         json.dumps(history_data, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
-    print(f"Saved {date_key} ({len(days)} total days) to {HISTORY_PATH}")
+    print(f"[{poll_id}] Saved {date_key} ({len(days)} days) -> {history_path}")
+
+
+def main() -> None:
+    now_utc = datetime.now(timezone.utc)
+    now_iso = now_utc.isoformat()
+    date_key = now_utc.astimezone(DISPLAY_TZ).strftime("%Y-%m-%d")
+
+    failures = []
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        context = browser.new_context(
+            locale="th-TH",
+            user_agent=(
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) "
+                "Chrome/124.0.0.0 Safari/537.36"
+            ),
+        )
+
+        for url in POLL_URLS:
+            try:
+                scrape_one_poll(context, url, date_key, now_iso)
+            except Exception as exc:
+                failures.append((url, str(exc)))
+                print(f"ERROR scraping {url}: {exc}")
+
+        browser.close()
+
+    if failures:
+        raise RuntimeError(f"Failed {len(failures)}/{len(POLL_URLS)} polls.")
 
 
 if __name__ == "__main__":
