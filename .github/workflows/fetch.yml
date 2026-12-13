@@ -20,6 +20,9 @@ jobs:
           node-version: 22
 
       - name: Fetch and filter data
+        env:
+          SCHEDULE_CRON: ${{ github.event.schedule || '' }}
+          EVENT_NAME: ${{ github.event_name }}
         run: node fetch.js
 
       - name: Commit data
