@@ -22,6 +22,41 @@ const CATS = {
   "voting.series.9": "Outstanding Rising Star Award",
 };
 
+// ============================================
+// Schedule diagnostics
+// ============================================
+
+const actualStart = new Date();
+const cron = process.env.SCHEDULE_CRON || "N/A";
+const eventName = process.env.EVENT_NAME || "unknown";
+
+console.log("========== Schedule Diagnostics ==========");
+console.log(`Event type: ${eventName}`);
+console.log(`Configured cron (UTC): ${cron}`);
+console.log(`Actual start time (UTC): ${actualStart.toISOString()}`);
+
+if (eventName === "schedule" && /^\d+ \* \* \* \*$/.test(cron)) {
+  const scheduledMinute = Number(cron.split(" ")[0]);
+
+  const scheduledTime = new Date(actualStart);
+  scheduledTime.setUTCMinutes(scheduledMinute, 0, 0);
+
+  if (actualStart < scheduledTime) {
+    scheduledTime.setUTCHours(scheduledTime.getUTCHours() - 1);
+  }
+
+  const delayMs = actualStart - scheduledTime;
+  const delayMinutes = (delayMs / 60000).toFixed(2);
+
+  console.log(`Expected scheduled time (UTC): ${scheduledTime.toISOString()}`);
+  console.log(`Actual start time (UTC):       ${actualStart.toISOString()}`);
+  console.log(`Schedule delay: ${delayMinutes} minutes`);
+} else {
+  console.log("No scheduled-time comparison (manual or unsupported cron format).");
+}
+
+console.log("===========================================");
+
 // --------------------------------------------
 // 1. Get China date and time
 // --------------------------------------------
