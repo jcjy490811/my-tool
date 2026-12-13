@@ -47,7 +47,7 @@ console.log(
 if (eventName === "schedule") {
   let scheduledTime = null;
 
-  // Scheduler 1: every hour at minute 37 UTC
+  // Scheduler 1: every hour at a fixed minute UTC (7, 27 or 47)
   if (/^\d+ \* \* \* \*$/.test(cron)) {
     const scheduledMinute = Number(cron.split(" ")[0]);
 
