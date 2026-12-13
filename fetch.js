@@ -22,6 +22,7 @@ const CATS = {
   "voting.series.9": "Outstanding Rising Star Award",
 };
 
+
 // ============================================
 // Schedule diagnostics
 // ============================================
@@ -34,7 +35,14 @@ console.log("========== Schedule Diagnostics ==========");
 console.log(`Event type: ${eventName}`);
 console.log(`Configured cron (UTC): ${cron}`);
 console.log(`Actual start time (UTC): ${actualStart.toISOString()}`);
-
+console.log(
+  `Actual start time (China): ${
+    actualStart.toLocaleString("en-US", {
+      timeZone: "Asia/Shanghai",
+      hour12: false
+    })
+  }`
+);
 
 if (eventName === "schedule") {
   let scheduledTime = null;
@@ -104,6 +112,15 @@ if (eventName === "schedule") {
 
     console.log(
       `Actual start time (UTC): ${actualStart.toISOString()}`
+    );
+
+    console.log(
+      `Actual start time (China): ${
+        actualStart.toLocaleString("en-US", {
+          timeZone: "Asia/Shanghai",
+          hour12: false
+        })
+      }`
     );
 
     console.log(`Schedule delay: ${delayMinutes} minutes`);
