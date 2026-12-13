@@ -22,15 +22,8 @@ DOCS_DIR = Path("docs")
 DISPLAY_TZ = ZoneInfo("Asia/Bangkok")
 CONCURRENCY = 3
 
-START_MARKERS = {
-    "you can vote once a day.",
-    "คุณสามารถโหวตได้วันละ 1 ครั้ง",
-}
-END_MARKERS = {
-    "ร่วมโหวตโพลอื่น ๆ",
-    "participate in other polls.",
-    "the system will count every vote you cast, but will only display your most recent vote.",
-}
+POINTS_RE = re.compile(r"^([\d,]+(?:\.\d+)?[KkMm]?)\s*(?:points?|คะแนน)$", re.IGNORECASE)
+PCT_RE = re.compile(r"^(\d+(?:\.\d+)?)\s*%$")
 NOISE_LINES = {
     "",
     "vote",
@@ -39,6 +32,16 @@ NOISE_LINES = {
     "เข้าสู่ระบบ",
     "-",
     "•",
+    "%",
+}
+START_MARKERS = {
+    "you can vote once a day.",
+    "คุณสามารถโหวตได้วันละ 1 ครั้ง",
+}
+END_MARKERS = {
+    "ร่วมโหวตโพลอื่น ๆ",
+    "participate in other polls.",
+    "the system will count every vote you cast, but will only display your most recent vote.",
 }
 
 
@@ -49,7 +52,11 @@ def get_poll_id(url: str) -> str:
 
 def extract_total_points(lines: list[str]) -> str | None:
     for line in lines[:20]:
-        if re.search(r"[\d,]+(?:\.\d+)?[KkMm]?\s*(?:points?|คะแนน|people voted|voters)", line, re.IGNORECASE):
+        if re.search(
+            r"[\d,]+(?:\.\d+)?[KkMm]?\s*(?:points?|คะแนน|people voted|voters)",
+            line,
+            re.IGNORECASE,
+        ):
             return line
     return None
 
@@ -65,8 +72,7 @@ def parse_poll_data(lines: list[str]) -> tuple[str | None, list[dict]]:
 
     end_idx = len(lines)
     for i in range(start_idx, len(lines)):
-        low = line_val = lines[i].strip()
-        if low.lower() in END_MARKERS:
+        if lines[i].strip().lower() in END_MARKERS:
             end_idx = i
             break
 
@@ -83,38 +89,31 @@ def parse_poll_data(lines: list[str]) -> tuple[str | None, list[dict]]:
             i += 1
             continue
 
-        # Skip standalone score/percentage lines if attached to the previous option
-        pts_match = re.match(
-            r"^([\d,]+(?:\.\d+)?[KkMm]?)\s*(?:points?|คะแนน)$",
-            cur,
-            re.IGNORECASE,
-        )
+        pts_match = POINTS_RE.match(cur)
         if pts_match and items:
             items[-1]["points_text"] = pts_match.group(1).replace(",", "")
             if i + 1 < len(segment):
                 nxt = segment[i + 1].strip()
-                if nxt == "%" and i + 2 < len(segment):
-                    items[-1]["percentage"] = f"{segment[i + 2].strip()}%"
-                    i += 2
+                pct_match = PCT_RE.match(nxt)
+                if pct_match:
+                    items[-1]["percentage"] = f"{pct_match.group(1)}%"
+                    i += 1
                 elif "%" in nxt:
                     items[-1]["percentage"] = nxt.replace(" ", "")
                     i += 1
             i += 1
             continue
 
-        if re.match(r"^[\d.]+\s*%?$", cur) or cur == "%":
+        pct_match = PCT_RE.match(cur)
+        if pct_match and items and "percentage" not in items[-1]:
+            items[-1]["percentage"] = f"{pct_match.group(1)}%"
             i += 1
             continue
 
-        # Clean surrounding quotes if present
         option_name = cur.strip('"').strip("“”").strip()
         if option_name and option_name not in seen:
             seen.add(option_name)
-            items.append({
-                "option": option_name,
-                "points_text": None,
-                "percentage": None,
-            })
+            items.append({"option": option_name})
 
         i += 1
 
@@ -147,12 +146,13 @@ def save_poll_history(
     history_data["page_title"] = title
     days = history_data.get("days", [])
 
-    day_record = {
+    day_record: dict = {
         "date": date_key,
         "updated_at_utc": now_iso,
-        "total_points": total_points,
-        "options": options,
     }
+    if total_points is not None:
+        day_record["total_points"] = total_points
+    day_record["options"] = options
 
     replaced = False
     for idx, entry in enumerate(days):
@@ -192,7 +192,6 @@ async def scrape_one_poll(
             except Exception:
                 pass
 
-            # Wait until poll title or voting instruction appears
             for _ in range(20):
                 body_text = await page.inner_text("body")
                 if "โหวต" in body_text or "vote" in body_text.lower():
@@ -206,10 +205,7 @@ async def scrape_one_poll(
             total_points, options = parse_poll_data(lines)
 
             if not options:
-                preview = " | ".join(lines[:30])
-                raise RuntimeError(
-                    f"[{poll_id}] Parsed 0 options. URL={page.url} Title={title!r} Preview={preview!r}"
-                )
+                raise RuntimeError(f"[{poll_id}] Parsed 0 options from rendered page.")
         finally:
             await page.close()
 
