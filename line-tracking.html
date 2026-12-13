@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LINE TODAY 投票数据看板</title>
+  <title>LINE TODAY 投票每日趋势表</title>
   <style>
     :root {
       --bg: #f6f7f9;
@@ -22,7 +22,7 @@
       color: var(--text);
     }
     .container {
-      max-width: 860px;
+      max-width: 1120px;
       margin: 0 auto;
       background: var(--card);
       border: 1px solid var(--border);
@@ -38,70 +38,77 @@
     .meta {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 14px;
       font-size: 13px;
       color: var(--muted);
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
-    .controls {
+    .toolbar {
       display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
     }
     button {
       border: 1px solid var(--border);
       background: #fff;
       color: var(--text);
-      padding: 6px 12px;
+      padding: 7px 12px;
       border-radius: 8px;
-      cursor: pointer;
       font-size: 13px;
+      cursor: pointer;
     }
     button.active {
       border-color: var(--accent);
-      background: rgba(6, 199, 85, 0.1);
+      background: rgba(6, 199, 85, 0.12);
       color: #047832;
       font-weight: 600;
+    }
+    .table-wrap {
+      overflow-x: auto;
     }
     table {
       width: 100%;
       border-collapse: collapse;
     }
     th, td {
-      text-align: left;
-      padding: 12px 10px;
+      padding: 10px 12px;
       border-bottom: 1px solid var(--border);
       font-size: 14px;
+      text-align: left;
     }
     th {
       color: var(--muted);
-      font-weight: 600;
       font-size: 13px;
+      font-weight: 600;
+      background: #fafafa;
+      white-space: nowrap;
+    }
+    th.sticky-col, td.sticky-col {
+      position: sticky;
+      left: 0;
+      background: #fff;
+      z-index: 1;
+      border-right: 1px solid var(--border);
+    }
+    th.sticky-col {
+      background: #fafafa;
+      z-index: 2;
     }
     .num {
       text-align: right;
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
     }
-    .bar-wrap {
-      width: 140px;
-      background: #eef0f3;
-      border-radius: 999px;
-      height: 8px;
-      overflow: hidden;
-      display: inline-block;
-      vertical-align: middle;
-      margin-left: 8px;
-    }
-    .bar {
-      height: 100%;
-      background: var(--accent);
-      border-radius: 999px;
+    .sub {
+      color: var(--muted);
+      font-size: 12px;
+      margin-left: 4px;
     }
     .error {
       color: #dc2626;
-      padding: 12px;
       background: #fef2f2;
+      padding: 12px;
       border-radius: 8px;
       font-size: 14px;
     }
@@ -109,83 +116,24 @@
 </head>
 <body>
   <div class="container">
-    <h1 id="title">正在加载投票数据...</h1>
+    <h1 id="title">正在加载每日投票数据...</h1>
     <div class="meta">
-      <span id="updatedAt">更新时间：--</span>
-      <a id="sourceLink" href="#" target="_blank" rel="noopener noreferrer">查看原投票页面</a>
+      <span id="daysCount">累计天数：0</span>
+      <span id="updatedInfo">最后抓取：--</span>
+      <a id="sourceLink" href="#" target="_blank" rel="noopener noreferrer">原投票链接</a>
     </div>
-    <div class="controls">
-      <button id="sortPct" class="active" type="button">按百分比降序</button>
-      <button id="sortOption" type="button">按选项原序</button>
+
+    <div class="toolbar">
+      <button id="ascBtn" class="active" type="button">日期正序（旧 → 新）</button>
+      <button id="descBtn" type="button">日期倒序（新 → 旧）</button>
     </div>
-    <div id="content"></div>
+
+    <div id="tableContainer" class="table-wrap"></div>
   </div>
 
   <script>
-    let pollData = null;
-    let sortMode = "pct";
-
-    function parsePct(pctStr) {
-      const val = parseFloat(String(pctStr || "0").replace("%", "").trim());
-      return Number.isNaN(val) ? 0 : val;
-    }
-
-    function render() {
-      const contentEl = document.getElementById("content");
-      if (!pollData || !Array.isArray(pollData.options)) {
-        contentEl.innerHTML = '<div class="error">暂无可用数据。</div>';
-        return;
-      }
-
-      document.getElementById("title").textContent = pollData.page_title || "投票结果";
-      const dt = pollData.updated_at_utc ? new Date(pollData.updated_at_utc) : null;
-      document.getElementById("updatedAt").textContent =
-        "更新时间（本地）：" + (dt && !Number.isNaN(dt.getTime()) ? dt.toLocaleString() : "--");
-
-      const linkEl = document.getElementById("sourceLink");
-      if (pollData.poll_url) {
-        linkEl.href = pollData.poll_url;
-      }
-
-      const rows = pollData.options.map((item, idx) => ({
-        ...item,
-        _idx: idx,
-        _pctNum: parsePct(item.percentage),
-      }));
-
-      if (sortMode === "pct") {
-        rows.sort((a, b) => b._pctNum - a._pctNum || a._idx - b._idx);
-      } else {
-        rows.sort((a, b) => a._idx - b._idx);
-      }
-
-      const html = `
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>选项</th>
-              <th class="num">分数</th>
-              <th class="num">百分比</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rows.map((r, i) => `
-              <tr>
-                <td>${i + 1}</td>
-                <td>${escapeHtml(r.option)}</td>
-                <td class="num">${escapeHtml(r.points_text)}</td>
-                <td class="num">
-                  ${escapeHtml(r.percentage)}
-                  <span class="bar-wrap"><span class="bar" style="width:${Math.min(r._pctNum * 5, 100)}%"></span></span>
-                </td>
-              </tr>
-            `).join("")}
-          </tbody>
-        </table>
-      `;
-      contentEl.innerHTML = html;
-    }
+    let historyData = null;
+    let dateOrder = "asc"; // "asc" 或 "desc"
 
     function escapeHtml(str) {
       return String(str ?? "")
@@ -195,32 +143,110 @@
         .replace(/"/g, """);
     }
 
-    document.getElementById("sortPct").addEventListener("click", () => {
-      sortMode = "pct";
-      document.getElementById("sortPct").classList.add("active");
-      document.getElementById("sortOption").classList.remove("active");
+    function renderColumnsByDay() {
+      const days = [...(historyData.days || [])];
+      if (!days.length) {
+        document.getElementById("tableContainer").innerHTML = '<div class="error">暂无每日记录。</div>';
+        return;
+      }
+
+      days.sort((a, b) =>
+        dateOrder === "asc"
+          ? String(a.date).localeCompare(String(b.date))
+          : String(b.date).localeCompare(String(a.date))
+      );
+
+      // 收集所有出现过的选项作为行
+      const optionNames = [];
+      const seen = new Set();
+      for (const d of days) {
+        for (const opt of (d.options || [])) {
+          if (!seen.has(opt.option)) {
+            seen.add(opt.option);
+            optionNames.push(opt.option);
+          }
+        }
+      }
+
+      // 为每一天建立 选项 -> { points_text, percentage } 的映射
+      const dayMaps = days.map((d) => ({
+        date: d.date,
+        map: new Map((d.options || []).map((o) => [o.option, o])),
+      }));
+
+      const headerHtml = [
+        '<th class="sticky-col">选项</th>',
+        ...dayMaps.map((dm) => `<th class="num">${escapeHtml(dm.date)}</th>`),
+      ].join("");
+
+      const bodyHtml = optionNames.map((optName) => {
+        const colsHtml = dayMaps.map((dm) => {
+          const item = dm.map.get(optName);
+          if (!item) return '<td class="num">-</td>';
+          return `
+            <td class="num">
+              <span>${escapeHtml(item.points_text)}</span>
+              <span class="sub">(${escapeHtml(item.percentage)})</span>
+            </td>
+          `;
+        }).join("");
+
+        return `<tr><td class="sticky-col"><strong>${escapeHtml(optName)}</strong></td>${colsHtml}</tr>`;
+      }).join("");
+
+      document.getElementById("tableContainer").innerHTML = `
+        <table>
+          <thead><tr>${headerHtml}</tr></thead>
+          <tbody>${bodyHtml}</tbody>
+        </table>
+      `;
+    }
+
+    function render() {
+      if (!historyData) return;
+      const days = historyData.days || [];
+      document.getElementById("title").textContent = historyData.page_title || "LINE TODAY 投票每日趋势表";
+      document.getElementById("daysCount").textContent = `累计天数：${days.length} 天`;
+      if (historyData.poll_url) {
+        document.getElementById("sourceLink").href = historyData.poll_url;
+      }
+
+      const latestDay = days[days.length - 1];
+      if (latestDay && latestDay.updated_at_utc) {
+        const dt = new Date(latestDay.updated_at_utc);
+        document.getElementById("updatedInfo").textContent =
+          `最新抓取：${Number.isNaN(dt.getTime()) ? latestDay.updated_at_utc : dt.toLocaleString()}`;
+      }
+
+      renderColumnsByDay();
+    }
+
+    document.getElementById("ascBtn").addEventListener("click", () => {
+      dateOrder = "asc";
+      document.getElementById("ascBtn").classList.add("active");
+      document.getElementById("descBtn").classList.remove("active");
       render();
     });
 
-    document.getElementById("sortOption").addEventListener("click", () => {
-      sortMode = "option";
-      document.getElementById("sortOption").classList.add("active");
-      document.getElementById("sortPct").classList.remove("active");
+    document.getElementById("descBtn").addEventListener("click", () => {
+      dateOrder = "desc";
+      document.getElementById("descBtn").classList.add("active");
+      document.getElementById("ascBtn").classList.remove("active");
       render();
     });
 
-    fetch("./data.json?t=" + Date.now())
+    fetch("./history.json?t=" + Date.now())
       .then((res) => {
         if (!res.ok) throw new Error("HTTP " + res.status);
         return res.json();
       })
       .then((data) => {
-        pollData = data;
+        historyData = data;
         render();
       })
       .catch((err) => {
-        document.getElementById("content").innerHTML =
-          `<div class="error">读取 data.json 失败：${escapeHtml(err.message)}（请先运行一次 GitHub Actions 生成 data.json）</div>`;
+        document.getElementById("tableContainer").innerHTML =
+          `<div class="error">读取 history.json 失败：${escapeHtml(err.message)}（请先运行一次 GitHub Actions 生成 history.json）</div>`;
       });
   </script>
 </body>
