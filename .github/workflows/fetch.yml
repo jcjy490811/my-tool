@@ -2,8 +2,11 @@ name: Fetch Vote Data
 
 on:
   schedule:
-    # Existing: every hour at minute 37 (UTC)
+    # Several triggers per hour: GitHub's scheduler can delay or drop runs,
+    # and fetch.js overwrites the same China-hour file, so extras are safe.
+    - cron: '7 * * * *'
     - cron: '27 * * * *'
+    - cron: '47 * * * *'
 
     # Additional: every 30 minutes from 22:00 to 23:30 China time
     - cron: '0,30 14,15 * * *'
@@ -11,6 +14,10 @@ on:
 
 permissions:
   contents: write
+
+concurrency:
+  group: fetch-vote-data
+  cancel-in-progress: false
 
 jobs:
   fetch:
