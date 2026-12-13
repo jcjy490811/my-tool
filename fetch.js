@@ -265,8 +265,9 @@ if (hour === "22" || hour === "23") {
 }
 
 // --------------------------------------------
-// 7. Remove previous days' hourly files
-// Keep only today's hourly snapshots.
+// 7. Archive previous days' hourly files
+// Keep only today's hourly snapshots in data/hourly/,
+// moving older ones into data/hourly/<date>/.
 // --------------------------------------------
 
 const existingHourlyFiles = (await fs.readdir("data/hourly"))
@@ -276,8 +277,12 @@ const existingHourlyFiles = (await fs.readdir("data/hourly"))
 
 for (const file of existingHourlyFiles) {
   if (!file.startsWith(`${chinaDate}-`)) {
-    await fs.unlink(`data/hourly/${file}`);
-    console.log(`Deleted old hourly file: ${file}`);
+    const fileDate = file.slice(0, 10);
+    const archiveDir = `data/hourly/${fileDate}`;
+
+    await fs.mkdir(archiveDir, { recursive: true });
+    await fs.rename(`data/hourly/${file}`, `${archiveDir}/${file}`);
+    console.log(`Archived old hourly file: ${file} -> ${archiveDir}/`);
   }
 }
 
