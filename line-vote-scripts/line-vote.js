@@ -9,8 +9,8 @@ const BASE = "https://today.line.me/th/v3/poll/";
 // pollId -> pattern identifying the option to pick (must match exactly one option)
 const POLLS = {
   vXJNj83: /PLS Love/,                                        // Thai Series of the Year (GL)
-  MLGrk00: /ลีน่า - ลลินา ชูเอ็ทท์|Leena - Lalina/i,                           // Actress in a Series of the Year
-  MLGrkM3: /(ลีน่า - ลลินา ชูเอ็ทท์|Leena - Lalina).*(หมิว - ณัชชา เตชะมงคลาภิวัฒน์|Mew - Natcha)/is, // Couple of the Year
+  MLGrk00: /ลีน่า - ลลินา ชูเอ็ทท์|Lalina/i,                           // Actress in a Series of the Year
+  MLGrkM3: /(ลีน่า - ลลินา ชูเอ็ทท์|Lalina).*(หมิว - ณัชชา เตชะมงคลาภิวัฒน์|Mew - Natcha)/is, // Couple of the Year
   "0M23E0z": /PLS Love/,                                      // Outstanding Thai Series on the Global Stage
   YarVNYB: /หมิว - ณัชชา เตชะมงคลาภิวัฒน์|Mew - Natcha/i,                    // Outstanding Rising Star Award
   vXJY8W3: /Her in Frame/i,                                    // Thai Movie of the Year
