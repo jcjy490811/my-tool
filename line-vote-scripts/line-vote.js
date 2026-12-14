@@ -232,7 +232,7 @@ async function votePoll(page, pollId, pattern) {
   return outcome;
 }
 
-(async () => {
+async function main() {
   const context = await chromium.launchPersistentContext(PROFILE_DIR, {
     headless: false,
     viewport: { width: 1000, height: 900 },
@@ -271,7 +271,13 @@ async function votePoll(page, pollId, pattern) {
   } finally {
     await context.close();
   }
-})().catch(err => {
-  console.error(err);
-  process.exit(1);
-});
+}
+
+module.exports = { main };
+
+if (require.main === module) {
+  main().catch(err => {
+    console.error(err);
+    process.exit(1);
+  });
+}
