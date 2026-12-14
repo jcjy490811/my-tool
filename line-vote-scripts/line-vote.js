@@ -13,8 +13,8 @@ const POLLS = {
   MLGrkM3: /(ลีน่า - ลลินา ชูเอ็ทท์|Lalina).*(หมิว - ณัชชา เตชะมงคลาภิวัฒน์|Mew - Natcha)/is, // Couple of the Year
   "0M23E0z": /PLS Love/,                                      // Outstanding Thai Series on the Global Stage
   YarVNYB: /หมิว - ณัชชา เตชะมงคลาภิวัฒน์|Mew - Natcha/i,                    // Outstanding Rising Star Award
-  vXJY8W3: /Her in Frame/i,                                    // Thai Movie of the Year
-  mWvQ1Ee: /ลลินา ชูเอ็ทท์|Lalina Chu|Her in frame/i,          // Lead Actress in a Movie of the Year
+  vXJY8W3: /Her in (the )?Frame/i,                                    // Thai Movie of the Year
+  mWvQ1Ee: /ลลินา ชูเอ็ทท์|Lalina Chu|Her in (the )?frame/i,          // Lead Actress in a Movie of the Year
 };
 const CLEAR_SESSION = true; // last step: clear today.line.me session after all polls
 const PROFILE_DIR = path.join(__dirname, ".line-profile"); // keeps login between runs
