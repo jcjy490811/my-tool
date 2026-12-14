@@ -200,6 +200,15 @@ async function votePoll(page, pollId, pattern) {
   const page = context.pages()[0] || (await context.newPage());
 
   try {
+    // Log in first and wait for the user; no voting happens until login completes
+    const firstId = Object.keys(POLLS)[0];
+    await page.goto(BASE + firstId, { waitUntil: "domcontentloaded" });
+    await pageState(page);
+    if ((await isLoggedOut(page)) !== false) {
+      if (!(await login(page))) throw new Error("Login timed out. Nothing was voted.");
+      log("  Logged in. Starting votes...");
+    }
+
     for (const [pollId, pattern] of Object.entries(POLLS)) {
       await votePoll(page, pollId, pattern);
     }
