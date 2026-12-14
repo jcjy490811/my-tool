@@ -122,7 +122,7 @@ async function login(page) {
           const st = await pageState(page);
           const out = await isLoggedOut(page);
           if (Date.now() - lastDiag > 5000) { lastDiag = Date.now(); log(`  [check] state=${st} loginButtonVisible=${out}`); }
-          if (st !== "loading" && out === false) return true;
+          if (st === "results" || (st !== "loading" && out === false)) return true;
         }
       }
     }
