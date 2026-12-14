@@ -219,8 +219,12 @@ async function votePoll(page, pollId, pattern) {
 
   try {
     // Log in first and wait for the user; no voting happens until login completes
+    // Start from a fresh session so login always begins at the LINE login page
+    await context.clearCookies();
     const firstId = Object.keys(POLLS)[0];
     await page.goto(BASE + firstId, { waitUntil: "domcontentloaded" });
+    await ev(page, () => { localStorage.clear(); sessionStorage.clear(); });
+    await page.reload({ waitUntil: "domcontentloaded" });
     await pageState(page);
     if ((await isLoggedOut(page)) !== false) {
       if (!(await login(page))) throw new Error("Login timed out. Nothing was voted.");
