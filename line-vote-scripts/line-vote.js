@@ -78,13 +78,16 @@ async function login(page) {
     if (cur !== lastUrl) { lastUrl = cur; log(`  [page] ${cur.slice(0, 120)}`); }
     // Consent screen after login (can be on access.line.me or today.line.me): click "Continue"
     for (const p of context.pages()) {
-      const hit = await ev(p, () => {
-        const btn = [...document.querySelectorAll("button, a, [role=button], input[type=submit]")]
-          .find(b => /^(continue|ดำเนินการต่อ)$/i.test((b.innerText || b.value || "").trim()));
-        if (btn) { btn.click(); return true; }
-        return false;
-      });
-      if (hit) { everClicked = true; log("  Clicked 'Continue'."); await sleep(2000); }
+      for (const f of p.frames()) {
+        const hit = await ev(f, () => {
+          const btn = [...document.querySelectorAll("button, a, [role=button], input[type=submit], div, span")]
+            .filter(b => b.children.length <= 1)
+            .find(b => /^\s*(continue|ดำเนินการต่อ)\s*$/i.test((b.innerText || b.value || "").trim()));
+          if (btn) { (btn.closest("button, a, [role=button]") || btn).click(); return true; }
+          return false;
+        });
+        if (hit) { everClicked = true; log("  Clicked 'Continue'."); await sleep(2000); }
+      }
     }
     const lp = loginPage();
     if (lp) {
