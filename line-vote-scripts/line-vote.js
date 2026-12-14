@@ -55,9 +55,14 @@ async function isLoggedOut(page) {
 // Goes through LINE's login page. CAPTCHA and terms are left to the user.
 async function login(page) {
   log("  Not logged in. Opening LINE login...");
-  if (!/access\.line\.me/.test(page.url())) {
+  const context = page.context();
+  const loginPage = () => context.pages().find(p => /access\.line\.me/.test(p.url()));
+
+  if (!loginPage()) {
     await page.locator("button.loginBtn").click();
-    await page.waitForURL(/access\.line\.me/, { timeout: 30000 });
+    const deadline = Date.now() + 30000;
+    while (!loginPage() && Date.now() < deadline) await sleep(300);
+    if (!loginPage()) return false;
   }
 
   log("  >> In the browser window: enter email, password and the CAPTCHA.");
@@ -67,25 +72,27 @@ async function login(page) {
   const deadline = Date.now() + LOGIN_TIMEOUT_MS;
   let clicked = false;
   while (Date.now() < deadline) {
-    const url = page.url();
-    // Back on LINE TODAY with the OAuth redirect finished and the header showing a logged-in user
-    if (/today\.line\.me/.test(url) && !/agreement|[?&]code=/.test(url)) {
-      await page.waitForLoadState("load").catch(() => {});
-      await sleep(1500);
-      if ((await isLoggedOut(page)) === false) return true;
-    }
-    if (/access\.line\.me/.test(url)) {
-      const ready = await ev(page, () => {
+    const lp = loginPage();
+    if (lp) {
+      const ready = await ev(lp, () => {
         const btn = [...document.querySelectorAll("button")]
           .find(b => /^(log in|เข้าสู่ระบบ)$/i.test(b.innerText.trim()));
-        const filled = [...document.querySelectorAll("input")]
-          .filter(i => i.type !== "hidden")
-          .every(i => i.value.length > 0);
+        const inputs = [...document.querySelectorAll("input")].filter(i => i.type !== "hidden");
+        const filled = inputs.length > 0 && inputs.every(i => i.value.length > 0);
         if (btn && filled && !btn.disabled) { btn.click(); return true; }
         return false;
       });
       if (ready && !clicked) { clicked = true; log("  Clicked 'Log in'."); }
       if (!ready) clicked = false; // page reloaded (e.g. wrong CAPTCHA): wait for new input
+    } else if (clicked) {
+      // Left the login page after we clicked Log in: let redirects/terms settle, then verify
+      await sleep(3000);
+      if (loginPage()) continue;
+      const url = page.url();
+      if (/today\.line\.me/.test(url) && !/agreement|[?&]code=/.test(url)) {
+        await page.waitForLoadState("load").catch(() => {});
+        if ((await pageState(page)) !== "loading" && (await isLoggedOut(page)) === false) return true;
+      }
     }
     await sleep(500);
   }
