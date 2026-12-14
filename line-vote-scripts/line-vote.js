@@ -23,29 +23,42 @@ const LOGIN_TIMEOUT_MS = 10 * 60 * 1000;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const log = (...a) => console.log(...a);
 
+// evaluate() that tolerates page navigations (LINE redirects during login/vote): returns undefined
+async function ev(page, fn, arg) {
+  try {
+    return await page.evaluate(fn, arg);
+  } catch (e) {
+    if (/execution context was destroyed|navigat/i.test(e.message)) return undefined;
+    throw e;
+  }
+}
+
 // Wait until the poll page shows either the voting form or the results.
 async function pageState(page) {
   for (let i = 0; i < 40; i++) {
-    const state = await page.evaluate(() => {
+    const state = await ev(page, () => {
       if (document.querySelector(".pollResult-item")) return "results";
       if (document.querySelectorAll(".pollOption").length) return "form";
       return "loading";
     });
-    if (state !== "loading") return state;
+    if (state === "results" || state === "form") return state;
     await sleep(250);
   }
   return "loading";
 }
 
+// true / false, or undefined while the page is navigating
 async function isLoggedOut(page) {
-  return page.evaluate(() => !!document.querySelector("button.loginBtn"));
+  return ev(page, () => !!document.querySelector("button.loginBtn"));
 }
 
 // Goes through LINE's login page. CAPTCHA and terms are left to the user.
 async function login(page) {
   log("  Not logged in. Opening LINE login...");
-  await page.locator("button.loginBtn").click();
-  await page.waitForURL(/access\.line\.me/, { timeout: 30000 });
+  if (!/access\.line\.me/.test(page.url())) {
+    await page.locator("button.loginBtn").click();
+    await page.waitForURL(/access\.line\.me/, { timeout: 30000 });
+  }
 
   log("  >> In the browser window: enter email, password and the CAPTCHA.");
   log("  >> The script clicks 'Log in' once all fields are filled.");
@@ -55,11 +68,14 @@ async function login(page) {
   let clicked = false;
   while (Date.now() < deadline) {
     const url = page.url();
-    if (/today\.line\.me/.test(url) && !/agreement/.test(url)) {
-      if (!(await isLoggedOut(page).catch(() => true))) return true;
+    // Back on LINE TODAY with the OAuth redirect finished and the header showing a logged-in user
+    if (/today\.line\.me/.test(url) && !/agreement|[?&]code=/.test(url)) {
+      await page.waitForLoadState("load").catch(() => {});
+      await sleep(1500);
+      if ((await isLoggedOut(page)) === false) return true;
     }
     if (/access\.line\.me/.test(url)) {
-      const ready = await page.evaluate(() => {
+      const ready = await ev(page, () => {
         const btn = [...document.querySelectorAll("button")]
           .find(b => /^(log in|เข้าสู่ระบบ)$/i.test(b.innerText.trim()));
         const filled = [...document.querySelectorAll("input")]
@@ -67,7 +83,7 @@ async function login(page) {
           .every(i => i.value.length > 0);
         if (btn && filled && !btn.disabled) { btn.click(); return true; }
         return false;
-      }).catch(() => false);
+      });
       if (ready && !clicked) { clicked = true; log("  Clicked 'Log in'."); }
       if (!ready) clicked = false; // page reloaded (e.g. wrong CAPTCHA): wait for new input
     }
@@ -78,13 +94,13 @@ async function login(page) {
 
 async function readResults(page) {
   for (let i = 0; i < 75; i++) {
-    const data = await page.evaluate(() => {
+    const data = await ev(page, () => {
       const items = [...document.querySelectorAll(".pollResult-item")].map(el =>
         el.innerText.split("\n").map(s => s.trim()).filter(Boolean));
       const total = (document.body.innerText.match(/[\d.,]+K?\s*(?:คะแนน|points?)/i) || [])[0];
       return { items, total };
     });
-    if (data.items.length && data.items.some(p => /[1-9]/.test(p.join("").replace(/\D/g, "")))) {
+    if (data && data.items.length && data.items.some(p => /[1-9]/.test(p.join("").replace(/\D/g, "")))) {
       return data;
     }
     await sleep(200);
@@ -108,62 +124,70 @@ function printResults(pattern, data) {
   console.table(rows);
 }
 
+// One select-and-vote pass. Returns "voted", "results" (already shown), "needs-login", "failed" or "skip".
+async function attemptVote(page, pollId, pattern) {
+  await page.goto(BASE + pollId, { waitUntil: "domcontentloaded" });
+  const state = await pageState(page);
+  if (state === "results") return "results";
+  if (state !== "form") { log("  Poll page did not load."); return "skip"; }
+  if ((await isLoggedOut(page)) !== false) return "needs-login";
+
+  const options = page.locator(".pollOption", { hasText: pattern });
+  const count = await options.count();
+  if (count !== 1) { log(`  Expected 1 option matching ${pattern}, found ${count}.`); return "skip"; }
+
+  const label = (await options.first().innerText()).replace(/\s+/g, " ").trim();
+  await options.first().click();
+  const voteBtn = page.locator("button.pollForm-action-button");
+  await page.waitForFunction(
+    () => !document.querySelector("button.pollForm-action-button")?.disabled,
+    null, { timeout: 5000 }
+  ).catch(() => {});
+  if (await voteBtn.isDisabled()) { log("  Vote button still disabled."); return "skip"; }
+
+  await voteBtn.click();
+  log(`  Voted for "${label}"`);
+
+  // LINE may redirect (re-auth) or show the results/an error; tolerate navigations while waiting
+  for (let i = 0; i < 100; i++) {
+    if (/access\.line\.me/.test(page.url())) return "needs-login";
+    const s = await ev(page, () => {
+      const text = document.body.innerText;
+      if (document.querySelector(".pollResult-item")) return "voted";
+      if (/ไม่สามารถโหวตได้|unable to vote/i.test(text)) return "failed";
+      if (/ต้องเข้าสู่ระบบ|must log in|need to log in/i.test(text)) return "needs-login";
+      return "waiting";
+    });
+    if (s && s !== "waiting") return s;
+    await sleep(300);
+  }
+  return "voted"; // outcome unclear; readResults decides what to report
+}
+
 async function votePoll(page, pollId, pattern) {
   log(`\n[${pollId}] ${BASE}${pollId}`);
-  await page.goto(BASE + pollId, { waitUntil: "domcontentloaded" });
-  let state = await pageState(page);
+  let retriedServerError = false;
+  let outcome;
 
-  if (state === "form" && (await isLoggedOut(page))) {
-    if (!(await login(page))) return log("  Login timed out. Skipping this poll.");
-    await page.goto(BASE + pollId, { waitUntil: "domcontentloaded" });
-    state = await pageState(page);
-  }
-
-  if (state === "results") {
-    log("  Already voted (results shown). Not voting again.");
-  } else if (state === "form") {
-    const options = page.locator(".pollOption", { hasText: pattern });
-    const count = await options.count();
-    if (count !== 1) return log(`  Expected 1 option matching ${pattern}, found ${count}. Skipping.`);
-
-    const label = (await options.first().innerText()).replace(/\s+/g, " ").trim();
-    await options.first().click();
-    const voteBtn = page.locator("button.pollForm-action-button");
-    await voteBtn.waitFor({ state: "visible" });
-    await page.waitForFunction(
-      () => !document.querySelector("button.pollForm-action-button")?.disabled,
-      null, { timeout: 5000 }
-    ).catch(() => {});
-    if (await voteBtn.isDisabled()) return log("  Vote button still disabled. Skipping.");
-
-    await voteBtn.click();
-    log(`  Voted for "${label}"`);
-  } else {
-    return log("  Poll page did not load. Skipping.");
-  }
-
-  let data = await readResults(page);
-  if (!data) {
-    // Server errors (e.g. HTTP 503) leave the form in place and the vote uncounted: retry once
-    const failed = await page.evaluate(() =>
-      /ไม่สามารถโหวตได้|unable to vote/i.test(document.body.innerText));
-    if (failed) {
-      log("  Vote failed on LINE's side. Retrying once...");
-      await page.reload({ waitUntil: "domcontentloaded" });
-      if ((await pageState(page)) === "form") {
-        const opt = page.locator(".pollOption", { hasText: pattern });
-        if ((await opt.count()) === 1) {
-          await opt.first().click();
-          await page.waitForFunction(
-            () => !document.querySelector("button.pollForm-action-button")?.disabled,
-            null, { timeout: 5000 }
-          ).catch(() => {});
-          await page.locator("button.pollForm-action-button").click();
-        }
-      }
-      data = await readResults(page);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    outcome = await attemptVote(page, pollId, pattern);
+    if (outcome === "needs-login") {
+      if (!(await login(page))) return log("  Login timed out. Skipping this poll.");
+      continue;
     }
+    if (outcome === "failed" && !retriedServerError) {
+      // Server errors (e.g. HTTP 503) leave the vote uncounted: retry once
+      retriedServerError = true;
+      log("  Vote failed on LINE's side. Retrying once...");
+      continue;
+    }
+    break;
   }
+
+  if (outcome === "skip") return log("  Skipped.");
+  if (outcome === "results") log("  Results already shown (voted earlier). Not voting again.");
+
+  const data = await readResults(page);
   if (!data) return log("  Results not shown. Check the poll in the browser.");
   printResults(pattern, data);
 }
@@ -183,7 +207,7 @@ async function votePoll(page, pollId, pattern) {
 
     if (CLEAR_SESSION) {
       await context.clearCookies({ domain: "today.line.me" });
-      await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+      await ev(page, () => { localStorage.clear(); sessionStorage.clear(); });
       log("Cleared today.line.me session (cookies + storage).");
     }
   } finally {
