@@ -530,7 +530,7 @@ async function load() {
       ).join("");
 
     } else {
-      // One column group per previous date (its earliest hourly snapshot),
+      // One column group per previous date (its latest hourly snapshot),
       // followed by live data.
       const dates = (index.dailyFiles || [])
         .map(name => name.replace(".json", ""))
@@ -538,7 +538,7 @@ async function load() {
         .sort();
 
       const snapshots = (await Promise.all(dates.map(async date => {
-        for (let h = 0; h < 24; h++) {
+        for (let h = 23; h >= 0; h--) {
           const hour = String(h).padStart(2, "0");
 
           try {
@@ -549,7 +549,7 @@ async function load() {
               )
             };
           } catch {
-            // No snapshot for this hour; try the next one.
+            // No snapshot for this hour; try the previous one.
           }
         }
 
@@ -559,7 +559,7 @@ async function load() {
       status.textContent =
         `Live API data | China date: ${chinaNow.date} | ` +
         (snapshots.length
-          ? `${snapshots.length} previous date(s), each from its earliest hourly snapshot`
+          ? `${snapshots.length} previous date(s), each from its latest hourly snapshot`
           : "No previous hourly snapshots available");
 
       out.innerHTML = Object.keys(CATS).map(key =>
