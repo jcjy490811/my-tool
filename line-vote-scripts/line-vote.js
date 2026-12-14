@@ -67,7 +67,7 @@ async function login(page) {
 
   log("  >> In the browser window: enter email, password and the CAPTCHA.");
   log("  >> The script clicks 'Log in' once all fields are filled.");
-  log("  >> If LINE TODAY shows its terms page, accept it yourself.");
+  log("  >> If LINE TODAY shows its terms page, it is accepted by clicking Continue.");
 
   const deadline = Date.now() + LOGIN_TIMEOUT_MS;
   let clicked = false;
@@ -88,6 +88,16 @@ async function login(page) {
       // Left the login page after we clicked Log in: let redirects/terms settle, then verify
       await sleep(3000);
       if (loginPage()) continue;
+      // Terms/consent screen after login: click "Continue" (added at the user's request)
+      for (const p of context.pages()) {
+        const hit = await ev(p, () => {
+          const btn = [...document.querySelectorAll("button, a")]
+            .find(b => /^(continue|ดำเนินการต่อ)$/i.test(b.innerText.trim()));
+          if (btn) { btn.click(); return true; }
+          return false;
+        });
+        if (hit) { log("  Clicked 'Continue'."); await sleep(2000); }
+      }
       const url = page.url();
       if (/today\.line\.me/.test(url) && !/agreement|[?&]code=/.test(url)) {
         await page.waitForLoadState("load").catch(() => {});
