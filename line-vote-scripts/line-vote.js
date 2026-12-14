@@ -72,7 +72,10 @@ async function login(page) {
   const deadline = Date.now() + LOGIN_TIMEOUT_MS;
   let clicked = false;
   let everClicked = false;
+  let lastUrl = "";
   while (Date.now() < deadline) {
+    const cur = page.url();
+    if (cur !== lastUrl) { lastUrl = cur; log(`  [page] ${cur.slice(0, 120)}`); }
     // Consent screen after login (can be on access.line.me or today.line.me): click "Continue"
     if (everClicked) {
       for (const p of context.pages()) {
@@ -87,6 +90,7 @@ async function login(page) {
     }
     const lp = loginPage();
     if (lp) {
+      everClicked = true; // the user may log in manually, so any visit to the login page counts
       const ready = await ev(lp, () => {
         const btn = [...document.querySelectorAll("button")]
           .find(b => /^(log in|เข้าสู่ระบบ)$/i.test(b.innerText.trim()));
