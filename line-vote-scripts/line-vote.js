@@ -75,6 +75,7 @@ async function login(page) {
   let lastUrl = "";
   let codeSince = 0;
   let lastDiag = 0;
+  let notified = false;
   while (Date.now() < deadline) {
     const cur = page.url();
     if (cur !== lastUrl) { lastUrl = cur; log(`  [page] ${cur.slice(0, 120)}`); }
@@ -102,6 +103,12 @@ async function login(page) {
         if (btn && filled && !btn.disabled) { btn.click(); return true; }
         return false;
       });
+      if (!ready && !notified) {
+        notified = true;
+        process.stdout.write("\x07");
+        log("  >> CAPTCHA/login fields required: type them in the browser. Waiting...");
+      }
+      if (ready && notified) { notified = false; log("  >> All fields filled (CAPTCHA entered)."); }
       if (ready && !clicked) { clicked = true; everClicked = true; log("  Clicked 'Log in'."); }
       if (!ready) clicked = false; // page reloaded (e.g. wrong CAPTCHA): wait for new input
     } else if (everClicked) {
