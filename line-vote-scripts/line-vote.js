@@ -201,12 +201,13 @@ async function votePoll(page, pollId, pattern) {
     break;
   }
 
-  if (outcome === "skip") return log("  Skipped.");
-  if (outcome === "results") log("  Results already shown (voted earlier). Not voting again.");
+  if (outcome === "skip") { log("  Skipped."); return outcome; }
+  if (outcome === "results") log("  This account already voted on this poll (results shown directly). Not voting again.");
 
   const data = await readResults(page);
-  if (!data) return log("  Results not shown. Check the poll in the browser.");
+  if (!data) { log("  Results not shown. Check the poll in the browser."); return outcome; }
   printResults(pattern, data);
+  return outcome;
 }
 
 (async () => {
@@ -226,10 +227,15 @@ async function votePoll(page, pollId, pattern) {
       log("  Logged in. Starting votes...");
     }
 
+    const alreadyVoted = [];
     for (const [pollId, pattern] of Object.entries(POLLS)) {
-      await votePoll(page, pollId, pattern);
+      const outcome = await votePoll(page, pollId, pattern);
+      if (outcome === "results") alreadyVoted.push(pollId);
     }
     log("\nAll polls processed.");
+    if (alreadyVoted.length) {
+      log(`\n!! WARNING: this account has already voted on ${alreadyVoted.length} of ${Object.keys(POLLS).length} polls (no new vote cast): ${alreadyVoted.join(", ")}`);
+    }
 
     if (CLEAR_SESSION) {
       await context.clearCookies({ domain: "today.line.me" });
