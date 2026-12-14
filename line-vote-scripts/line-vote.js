@@ -156,7 +156,7 @@ function printResults(pattern, data) {
       Option: name,
       Points: points.replace(/(คะแนน|points?)$/i, ""),
       Share: `${pct}%`,
-      Yours: pattern.test(parts.join(" ")) ? "<--" : "",
+      Yours: parts.some(p => /^(ตัวเลือกของคุณ|ตัวเลือก|your (choice|vote|pick)s?)$/i.test(p)) || pattern.test(parts.join(" ")) ? "<--" : "",
     };
   });
   log(`  Total points: ${data.total ? data.total.replace(/(คะแนน|points?)/i, "").trim() : "n/a"}`);
