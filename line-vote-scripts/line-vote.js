@@ -99,7 +99,10 @@ async function login(page) {
         const btn = [...document.querySelectorAll("button")]
           .find(b => /^(log in|เข้าสู่ระบบ)$/i.test(b.innerText.trim()));
         const inputs = [...document.querySelectorAll("input")].filter(i => i.type !== "hidden");
-        const filled = inputs.length > 0 && inputs.every(i => i.value.length > 0);
+        const attrs = i => [i.name, i.id, i.placeholder, i.getAttribute("aria-label")].join(" ");
+        const captcha = inputs.find(i => /captcha/i.test(attrs(i))) || inputs[inputs.length - 1];
+        // CAPTCHA is 5 characters: only proceed once all 5 are typed
+        const filled = inputs.length > 0 && inputs.every(i => i.value.length > 0) && captcha.value.length >= 5;
         if (btn && filled && !btn.disabled) { btn.click(); return true; }
         return false;
       });
