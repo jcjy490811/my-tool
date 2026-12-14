@@ -73,6 +73,7 @@ async function login(page) {
   let clicked = false;
   let everClicked = false;
   let lastUrl = "";
+  let codeSince = 0;
   while (Date.now() < deadline) {
     const cur = page.url();
     if (cur !== lastUrl) { lastUrl = cur; log(`  [page] ${cur.slice(0, 120)}`); }
@@ -107,9 +108,18 @@ async function login(page) {
       await sleep(3000);
       if (loginPage()) continue;
       const url = page.url();
-      if (/today\.line\.me/.test(url) && !/agreement|[?&]code=/.test(url)) {
-        await page.waitForLoadState("load").catch(() => {});
-        if ((await pageState(page)) !== "loading" && (await isLoggedOut(page)) === false) return true;
+      if (/today\.line\.me/.test(url) && !/agreement/.test(url)) {
+        if (/[?&]code=/.test(url)) {
+          // LIFF sometimes leaves the OAuth callback URL in place: reload the clean poll URL
+          codeSince = codeSince || Date.now();
+          if (Date.now() - codeSince > 6000) {
+            codeSince = 0;
+            await page.goto(url.split("?")[0], { waitUntil: "domcontentloaded" }).catch(() => {});
+          }
+        } else {
+          await page.waitForLoadState("load").catch(() => {});
+          if ((await pageState(page)) !== "loading" && (await isLoggedOut(page)) === false) return true;
+        }
       }
     }
     await sleep(500);
