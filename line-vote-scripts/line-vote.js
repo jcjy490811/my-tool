@@ -71,7 +71,20 @@ async function login(page) {
 
   const deadline = Date.now() + LOGIN_TIMEOUT_MS;
   let clicked = false;
+  let everClicked = false;
   while (Date.now() < deadline) {
+    // Consent screen after login (can be on access.line.me or today.line.me): click "Continue"
+    if (everClicked) {
+      for (const p of context.pages()) {
+        const hit = await ev(p, () => {
+          const btn = [...document.querySelectorAll("button, a, [role=button], input[type=submit]")]
+            .find(b => /^(continue|ดำเนินการต่อ)$/i.test((b.innerText || b.value || "").trim()));
+          if (btn) { btn.click(); return true; }
+          return false;
+        });
+        if (hit) { log("  Clicked 'Continue'."); await sleep(2000); }
+      }
+    }
     const lp = loginPage();
     if (lp) {
       const ready = await ev(lp, () => {
@@ -82,22 +95,12 @@ async function login(page) {
         if (btn && filled && !btn.disabled) { btn.click(); return true; }
         return false;
       });
-      if (ready && !clicked) { clicked = true; log("  Clicked 'Log in'."); }
+      if (ready && !clicked) { clicked = true; everClicked = true; log("  Clicked 'Log in'."); }
       if (!ready) clicked = false; // page reloaded (e.g. wrong CAPTCHA): wait for new input
-    } else if (clicked) {
+    } else if (everClicked) {
       // Left the login page after we clicked Log in: let redirects/terms settle, then verify
       await sleep(3000);
       if (loginPage()) continue;
-      // Terms/consent screen after login: click "Continue" (added at the user's request)
-      for (const p of context.pages()) {
-        const hit = await ev(p, () => {
-          const btn = [...document.querySelectorAll("button, a")]
-            .find(b => /^(continue|ดำเนินการต่อ)$/i.test(b.innerText.trim()));
-          if (btn) { btn.click(); return true; }
-          return false;
-        });
-        if (hit) { log("  Clicked 'Continue'."); await sleep(2000); }
-      }
       const url = page.url();
       if (/today\.line\.me/.test(url) && !/agreement|[?&]code=/.test(url)) {
         await page.waitForLoadState("load").catch(() => {});
