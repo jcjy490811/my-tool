@@ -74,6 +74,7 @@ async function login(page) {
   let everClicked = false;
   let lastUrl = "";
   let codeSince = 0;
+  let lastDiag = 0;
   while (Date.now() < deadline) {
     const cur = page.url();
     if (cur !== lastUrl) { lastUrl = cur; log(`  [page] ${cur.slice(0, 120)}`); }
@@ -118,7 +119,10 @@ async function login(page) {
           }
         } else {
           await page.waitForLoadState("load").catch(() => {});
-          if ((await pageState(page)) !== "loading" && (await isLoggedOut(page)) === false) return true;
+          const st = await pageState(page);
+          const out = await isLoggedOut(page);
+          if (Date.now() - lastDiag > 5000) { lastDiag = Date.now(); log(`  [check] state=${st} loginButtonVisible=${out}`); }
+          if (st !== "loading" && out === false) return true;
         }
       }
     }
