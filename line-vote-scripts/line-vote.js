@@ -28,7 +28,7 @@ async function ev(page, fn, arg) {
   try {
     return await page.evaluate(fn, arg);
   } catch (e) {
-    if (/execution context was destroyed|navigat/i.test(e.message)) return undefined;
+    if (/execution context was destroyed|navigat|frame was detached|target (page, context or browser )?has been closed|closed/i.test(e.message)) return undefined;
     throw e;
   }
 }
