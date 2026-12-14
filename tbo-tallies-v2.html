@@ -143,6 +143,38 @@
     font-size: 12px;
   }
 
+  .mode-hint {
+    margin: 8px 0 4px;
+    padding: 8px 12px;
+    background: #eef5ff;
+    border: 1px solid #c7dcf7;
+    border-radius: 8px;
+    color: #1e3a5f;
+    font-size: 13px;
+  }
+
+  .table-wrap {
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y;
+    max-width: 100%;
+  }
+
+  /* Phones: sticky columns must leave room to scroll horizontally */
+  @media (max-width: 600px) {
+    body { margin: 8px; }
+    .nominee-column { min-width: 110px; max-width: 110px; }
+    th, td { padding: 6px 7px; }
+    thead tr:first-child th:first-child, tbody td:first-child {
+      width: 32px;
+      min-width: 32px;
+    }
+    thead tr:first-child th:nth-child(2), tbody td:nth-child(2) {
+      left: 32px;
+      white-space: normal;
+      max-width: 110px;
+    }
+  }
+
 </style>
 </head>
 
@@ -151,9 +183,13 @@
 <h1>TBO Awards tallies <small id="ts"></small></h1>
 
 <div>
-  <button id="dailyBtn">Daily</button>
-  <button id="hourlyBtn" class="active">Hourly</button>
+  <button id="dailyBtn" class="active">Daily</button>
+  <button id="hourlyBtn">Hourly</button>
   <button id="refresh">Refresh</button>
+</div>
+<div class="mode-hint">
+  Tap <b>Daily</b> to see daily data and comparisons with the previous day, or <b>Hourly</b> to see hour-by-hour
+  snapshots. Swipe the table left/right to see more columns.
 </div>
 <div id="dateBar" style="margin-top:8px"></div>
 
@@ -176,7 +212,7 @@ const CATS = {
 
 const INDEX_URL = "./data/index.json";
 
-let currentMode = "hourly";
+let currentMode = "daily";
 let selectedDate = null; // null = today (live)
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({
