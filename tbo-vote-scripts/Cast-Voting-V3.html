@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Category Nominees</title>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { font-family: system-ui, sans-serif; max-width: 850px; margin: 2rem auto; padding: 0 1rem; background: #f9fafb; color: #1f2937; }
+    .panel { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 1rem; margin-bottom: 1.25rem; }
+    .auth-bar { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+    .auth-bar input { padding: 0.45rem 0.7rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.85rem; }
+    #email { width: 210px; }
+    #password { width: 170px; }
+    .nav { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; justify-content: space-between; }
+    .nav-links, .nav-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .nav a { text-decoration: none; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 0.35rem 0.8rem; border-radius: 99px; font-size: 0.875rem; font-weight: 500; }
+    .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 1.25rem; margin-bottom: 1.25rem; }
+    .header { border-bottom: 1px solid #e5e7eb; padding-bottom: 0.65rem; margin-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: center; }
+    .header h2 { margin: 0; font-size: 1.15rem; }
+    .meta { font-size: 0.82rem; color: #6b7280; }
+    .name { font-weight: 600; display: block; }
+    .stats { font-size: 0.85rem; color: #4b5563; }
+    button { background: #2563eb; color: #fff; border: none; padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 500; }
+    button:disabled { background: #93c5fd; cursor: not-allowed; }
+    button.sec { background: #4b5563; }
+    .status { font-size: 0.85rem; font-weight: 600; }
+    .ok { color: #059669; }
+    .err { color: #dc2626; }
+    .out { margin-top: 0.65rem; padding: 0.65rem; background: #111827; color: #f3f4f6; border-radius: 6px; font-family: monospace; font-size: 0.8rem; white-space: pre-wrap; word-break: break-word; max-height: 200px; overflow-y: auto; display: none; }
+    .out.show { display: block; }
+    .out.ok-box { border-left: 4px solid #10b981; }
+    .out.err-box { border-left: 4px solid #ef4444; }
+  </style>
+</head>
+<body>
+
+  <div class="panel auth-bar">
+    <input id="email" type="email" placeholder="Email">
+    <input id="password" type="password" placeholder="Password">
+    <button class="sec" id="registryBtn">Registry</button>
+    <input id="otpcode" type="text" placeholder="Verification Code" maxlength="6">
+    <button class="sec" id="verifyBtn">Verify</button>
+    <button class="sec" id="loginBtn">Login & Get Token</button>
+    <span id="authStatus" class="status">Not logged in</span>
+  </div>
+
+  <nav class="panel nav">
+    <div id="navLinks" class="nav-links"></div>
+    <div class="nav-actions">
+      <button class="sec" id="refreshStatsBtn">Refresh Stats</button>
+      <button id="submitAllBtn">Submit All</button>
+    </div>
+  </nav>
+
+  <div id="app"></div>
+
+  <script>
+    const jsonData = {
+  "categories": [
+    {
+      "category_key": "voting.movie.2",
+      "category": "Actress of the Year (Movies)",
+      "fetched_at": "2026-12-11T11:39:41",
+      "total_nominees": 8,
+      "nominees": [
+        {
+          "id": "6b13a895a62e28ee11499cb3",
+          "nominee": "Her in frame - Lalina Schuett"
+        }
+      ]
+    },
+    {
+      "category_key": "voting.movie.0",
+      "category": "Thai Movie of the Year",
+      "fetched_at": "2026-12-11T11:39:41",
+      "total_nominees": 8,
+      "nominees": [
+        {
+          "id": "6b13a895a62e28ee11499ca5",
+          "nominee": "Her in frame"
+        }
+      ]
+    },
+    {
+      "category_key": "voting.movie.6",
+      "category": "Ensemble Cast of the Year (Movies)",
+      "fetched_at": "2026-12-11T11:39:41",
+      "total_nominees": 8,
+      "nominees": [
+        {
+          "id": "6b13a895a62e28ee11499ccc",
+          "nominee": "Her in frame"
+        }
+      ]
+    },
+    {
+      "category_key": "voting.series.3",
+      "category": "Girl Love Series of the Year",
+      "fetched_at": "2026-12-11T11:41:10",
+      "total_nominees": 8,
+      "nominees": [
+        {
+          "id": "6b13a895a62e28ee11499ced",
+          "nominee": "PLS Love"
+        }
+      ]
+    },
+    {
+      "category_key": "voting.series.4",
+      "category": "Couple of the Year",
+      "fetched_at": "2026-12-11T11:41:10",
+      "total_nominees": 8,
+      "nominees": [
+        {
+          "id": "6b13a895ae130e8308c8414f",
+          "nominee": "Lina Lalina / Mew Natcha"
+        }
+      ]
+    },
+    {
+      "category_key": "voting.series.6",
+      "category": "Series Actress of the Year 2026",
+      "fetched_at": "2026-12-11T11:39:41",
+      "total_nominees": 8,
+      "nominees": [
+        {
+          "id": "6b13a895a62e28ee11499cfd",
+          "nominee": "Lina - Lalina Schuett"
+        }
+      ]
+    },
+    {
+      "category_key": "voting.series.8",
+      "category": "Outstanding Thai Series on the Global Stage",
+      "fetched_at": "2026-12-11T11:41:10",
+      "total_nominees": 8,
+      "nominees": [
+        {
+          "id": "6b13a895ae130e8308c8415b",
+          "nominee": "PLS Love"
+        }
+      ]
+    },
+    {
+      "category_key": "voting.series.9",
+      "category": "Outstanding Rising Star Award",
+      "fetched_at": "2026-12-11T11:39:41",
+      "total_nominees": 8,
+      "nominees": [
+        {
+          "id": "6b13a895ae130e8308c84164",
+          "nominee": "Mew - Natcha Techamongkalapiwat"
+        }
+      ]
+    }
+  ]
+};
+
+    const BASE_URL = "https://tboawardsvote.com";
+    const APP_ID = "6ad5a09c25eaa1b854772417";
+    const REGISTRY_URL = `https://tboawardsvote.com/api/apps/6ad5a09c25eaa1b854772417/auth/register`;
+    const VERIFY_URL = `https://tboawardsvote.com/api/apps/6ad5a09c25eaa1b854772417/auth/verify-otp`;
+    const LOGIN_URL = `${BASE_URL}/api/apps/${APP_ID}/auth/login`;
+    const POST_API_URL = `https://tboawardsvote.com/api/apps/6ad5a09c25eaa1b854772417/functions/castVote`;
+    const STATS_API_URL = `https://tboawardsvote.com/api/apps/6ad5a09c25eaa1b854772417/entities/VoteBoard`;
+
+    let accessToken = "";
+    const queue = [];
+    const cardMap = new Map();
+
+    async function registry() {
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      const authStatus = document.getElementById("authStatus");
+      const registryBtn = document.getElementById("registryBtn");
+
+      if (!email || !password) {
+        authStatus.textContent = "Enter email and password";
+        authStatus.className = "status err";
+        return;
+      }
+
+      registryBtn.disabled = true;
+      authStatus.textContent = "Registry...";
+      authStatus.className = "status";
+
+      try {
+        const res = await fetch(REGISTRY_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || data.message || `HTTP ${res.status}`);
+
+        const userEmail = data.user?.email || email;
+        authStatus.textContent = `(${data.message}${userEmail ? ` ${userEmail}` : ''})`;
+        authStatus.className = "status ok";
+      } catch (e) {
+        accessToken = "";
+        authStatus.textContent = `Registry failed: ${e.message}`;
+        authStatus.className = "status err";
+      } finally {
+        registryBtn.disabled = false;
+      }
+    }
+
+    async function verify() {
+      const email = document.getElementById("email").value.trim();
+      const otp_code = document.getElementById("otpcode").value;
+      const authStatus = document.getElementById("authStatus");
+      const verifyBtn = document.getElementById("verifyBtn");
+
+      if (!email || !otp_code) {
+        authStatus.textContent = "Enter Email and Verification Code";
+        authStatus.className = "status err";
+        return;
+      }
+
+      registryBtn.disabled = true;
+      authStatus.textContent = "Verify...";
+      authStatus.className = "status";
+
+      try {
+        const res = await fetch(VERIFY_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, otp_code })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || data.message || `HTTP ${res.status}`);
+
+        const userEmail = data.user?.email || email;
+        authStatus.textContent = `(${data.message}${userEmail ? ` ${userEmail}` : ''})`;
+        authStatus.className = "status ok";
+      } catch (e) {
+        accessToken = "";
+        authStatus.textContent = `Verification failed: ${e.message}`;
+        authStatus.className = "status err";
+      } finally {
+        verifyBtn.disabled = false;
+      }
+    }
+
+    async function login() {
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      const authStatus = document.getElementById("authStatus");
+      const loginBtn = document.getElementById("loginBtn");
+
+      if (!email || !password) {
+        authStatus.textContent = "Enter email and password";
+        authStatus.className = "status err";
+        return;
+      }
+
+      loginBtn.disabled = true;
+      authStatus.textContent = "Logging in...";
+      authStatus.className = "status";
+
+      try {
+        const res = await fetch(LOGIN_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.access_token) throw new Error(data.error || data.message || `HTTP ${res.status}`);
+
+        accessToken = data.access_token;
+        authStatus.textContent = `Logged in (${data.user?.email || email})`;
+        authStatus.className = "status ok";
+      } catch (e) {
+        accessToken = "";
+        authStatus.textContent = `Login failed: ${e.message}`;
+        authStatus.className = "status err";
+      } finally {
+        loginBtn.disabled = false;
+      }
+    }
+
+    async function fetchStats() {
+      const btn = document.getElementById("refreshStatsBtn");
+      btn.disabled = true;
+      for (const [, refs] of cardMap) refs.statsEl.innerHTML = `ID: <code>${refs.id}</code> | Loading stats...`;
+
+      try {
+        const headers = { "Content-Type": "application/json" };
+        if (accessToken) headers["Authorization"] = `Bearer ${accessToken}`;
+
+        const res = await fetch(STATS_API_URL, { method: "GET", headers });
+        const data = await res.json();
+
+        // Extract the "main" record from the returned array
+        const record = Array.isArray(data)
+          ? (data.find(item => item.key === "main") || data[0])
+          : data;
+
+        const tallies = record?.tallies || {};
+        const freeTallies = record?.free_tallies || {};
+
+        for (const [id, refs] of cardMap) {
+          const hasTally = Object.prototype.hasOwnProperty.call(tallies, id);
+          const hasFree = Object.prototype.hasOwnProperty.call(freeTallies, id);
+
+          if (hasTally || hasFree) {
+            const tally = Number(tallies[id] ?? 0);
+            const freeTally = Number(freeTallies[id] ?? 0);
+            const total = tally + freeTally;
+            refs.statsEl.innerHTML = `ID: <code>${id}</code> | Tally: ${tally} | Free: ${freeTally} | Total: ${total}`;
+          } else {
+            refs.statsEl.innerHTML = `ID: <code>${id}</code> | Tally: 0 | Free: 0 | Total: 0`;
+          }
+        }
+      } catch (e) {
+        for (const [, refs] of cardMap) refs.statsEl.innerHTML = `ID: <code>${refs.id}</code> | Stats error: ${e.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+
+    async function postCandidate({ id, status, out }) {
+      const payload = { candidateId: id, free: true };
+      status.textContent = "Sending...";
+      status.className = "status";
+      out.className = "out show";
+      out.textContent = `POST ${POST_API_URL}\nPayload: ${JSON.stringify(payload)}\nWaiting...`;
+
+      try {
+        const res = await fetch(POST_API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${accessToken}` },
+          body: JSON.stringify(payload)
+        });
+        const raw = await res.text();
+        let body = raw || "(Empty response)";
+        try { body = JSON.stringify(JSON.parse(raw), null, 2); } catch (_) {}
+
+        status.textContent = `HTTP ${res.status}`;
+        status.className = res.ok ? "status ok" : "status err";
+        out.className = res.ok ? "out show ok-box" : "out show err-box";
+        out.textContent = `Status: ${res.status} ${res.statusText}\n\n${body}`;
+      } catch (e) {
+        status.textContent = "Failed";
+        status.className = "status err";
+        out.className = "out show err-box";
+        out.textContent = `Error: ${e.message}`;
+      }
+    }
+
+    function render() {
+      const navLinks = document.getElementById("navLinks");
+      const app = document.getElementById("app");
+
+      jsonData.categories.forEach((cat, i) => {
+        const anchor = `cat-${i}`;
+        navLinks.innerHTML += `<a href="#${anchor}">${cat.category}</a>`;
+
+        const nom = cat.nominees[0];
+        if (!nom) return;
+
+        const card = document.createElement("div");
+        card.className = "card";
+        card.id = anchor;
+        card.innerHTML = `<div class="header"><div><h2>${cat.category}</h2><span class="meta">Key: ${cat.category_key}</span></div><span class="status"></span></div><div><span class="name"><span class="rank"></span>${nom.nominee}</span><span class="stats">ID: <code>${nom.id}</code> | Waiting for stats API...</span></div><pre class="out"></pre>`;
+
+        const status = card.querySelector(".status");
+        const out = card.querySelector(".out");
+        const rankEl = card.querySelector(".rank");
+        const statsEl = card.querySelector(".stats");
+
+        queue.push({ id: nom.id, status, out });
+        cardMap.set(nom.id, { id: nom.id, rankEl, statsEl });
+        app.appendChild(card);
+      });
+
+      document.getElementById("loginBtn").onclick = login;
+      document.getElementById("registryBtn").onclick = registry;
+      document.getElementById("verifyBtn").onclick = verify;
+      document.getElementById("refreshStatsBtn").onclick = fetchStats;
+      document.getElementById("submitAllBtn").onclick = async (e) => {
+        if (!accessToken) {
+          const authStatus = document.getElementById("authStatus");
+          authStatus.textContent = "Login first before submitting";
+          authStatus.className = "status err";
+          return;
+        }
+        e.target.disabled = true;
+        for (const item of queue) await postCandidate(item);
+        await fetchStats();
+        e.target.disabled = false;
+      };
+
+      fetchStats();
+    }
+
+    render();
+  </script>
+</body>
+</html>
