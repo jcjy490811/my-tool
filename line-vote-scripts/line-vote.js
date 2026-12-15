@@ -18,6 +18,7 @@ const POLLS = {
   vXJY8W3: /Her in (the )?Frame/i,                                    // Thai Movie of the Year
   mWvQ1Ee: /ลลินา ชูเอ็ทท์|Lalina Chu|Her in (the )?frame/i,          // Lead Actress in a Movie of the Year
 };
+const DEBUG = !!process.env.DEBUG; // DEBUG=1: log network/console to the terminal and hold the browser open on login failure
 const CLEAR_SESSION = true; // last step: clear today.line.me session after all polls
 const PROFILE_DIR = path.join(__dirname, ".line-profile"); // keeps login between runs
 const LOGIN_TIMEOUT_MS = 10 * 60 * 1000;
@@ -56,7 +57,6 @@ async function isLoggedOut(page) {
 
 // Goes through LINE's login page. CAPTCHA and terms are left to the user.
 async function login(page, account) {
-  log("  Not logged in. Opening LINE login...");
   const context = page.context();
   const loginPage = () => context.pages().find(p => /access\.line\.me/.test(p.url()));
 
@@ -67,9 +67,7 @@ async function login(page, account) {
     if (!loginPage()) return false;
   }
 
-  log("  >> In the browser window: enter email, password and the CAPTCHA.");
-  log("  >> The script clicks 'Log in' once all fields are filled.");
-  log("  >> If LINE TODAY shows its terms page, it is accepted by clicking Continue.");
+  log("  Login: enter the CAPTCHA in the browser (email/password are filled automatically).");
 
   const deadline = Date.now() + LOGIN_TIMEOUT_MS;
   let clicked = false;
@@ -79,10 +77,11 @@ async function login(page, account) {
   let lastDiag = 0;
   let notified = false;
   let stableSince = 0;
+  let clickedAt = 0;
   let lastSig = null;
   while (Date.now() < deadline) {
     const cur = page.url();
-    if (cur !== lastUrl) { lastUrl = cur; log(`  [page] ${cur.slice(0, 120)}`); }
+    if (cur !== lastUrl) { lastUrl = cur; if (DEBUG) log(`  [page] ${cur.slice(0, 120)}`); }
     // Consent screen after login (can be on access.line.me or today.line.me): click "Continue"
     for (const p of context.pages()) {
       for (const f of p.frames()) {
@@ -93,15 +92,15 @@ async function login(page, account) {
           if (btn) { (btn.closest("button, a, [role=button]") || btn).click(); return true; }
           return false;
         });
-        if (hit) { everClicked = true; log("  Clicked 'Continue'."); await sleep(2000); }
+        if (hit) { everClicked = true; if (DEBUG) log("  Clicked 'Continue'."); await sleep(2000); }
       }
     }
     const lp = loginPage();
 
     if (lp) {
       everClicked = true; // the user may log in manually, so any visit to the login page counts
-      // Prefill credentials only into empty fields so manual typing is never overwritten
-      for (const f of lp.frames()) {
+      // Keep email/password equal to the current account (the form may be prefilled with a previous account's values)
+      for (const f of clicked ? [] : lp.frames()) {
         const fields = [
           ['input[name="tid"]', account.email],
           ['input[name="tpasswd"]', account.password],
@@ -109,10 +108,32 @@ async function login(page, account) {
         for (const [sel, val] of fields) {
           const loc = f.locator(sel).first();
           if (!val || !(await loc.count().catch(() => 0))) continue;
-          if (!(await loc.inputValue({ timeout: 1000 }).catch(() => "x"))) {
+          if ((await loc.inputValue({ timeout: 1000 }).catch(() => val)) !== val) {
             await loc.click({ timeout: 2000 }).catch(() => {});
+            await loc.fill("", { timeout: 2000 }).catch(() => {});
             await loc.pressSequentially(val, { delay: 40, timeout: 5000 }).catch(() => {});
           }
+        }
+      }
+      // After clicking "Log in", a reloaded form with an empty CAPTCHA means LINE rejected the login: no retry
+      if (clicked && Date.now() - clickedAt > 4000) {
+        const probe = await ev(lp, () => {
+          const cap = document.querySelector('input[name="captcha"]');
+          if (!cap || cap.value.length > 0) return null;
+          const err = [...document.querySelectorAll("*")]
+            .filter(e => e.children.length === 0 && !/^(script|style|noscript)$/i.test(e.tagName) && /error|invalid|incorrect/i.test(e.innerText || ""))
+            .map(e => e.innerText.trim()).filter(t => t && t.length < 200)[0];
+          return { err: err || "" };
+        });
+        if (probe) {
+          if (DEBUG) {
+            const text = await ev(lp, () => document.body.innerText.replace(/\s+/g, " ").slice(0, 500));
+            log(`  [page text] ${text}`);
+            log("  >> Login rejected. Browser stays open: inspect it; press Enter here or wait 30s to continue...");
+            await new Promise(r => { process.stdin.once("data", r); setTimeout(r, 30000); });
+            process.stdin.pause();
+          }
+          throw new Error(`Login failed for ${account.email}${probe.err ? `: ${probe.err}` : " (wrong email, password or CAPTCHA)"}`);
         }
       }
       // Returns the field values once everything is filled (CAPTCHA is 5 characters), else null
@@ -125,13 +146,11 @@ async function login(page, account) {
         return btn && filled && !btn.disabled ? inputs.map(i => i.value).join("|") : null;
       });
       if (!sig) {
-        clicked = false; // page reloaded (e.g. wrong CAPTCHA): wait for new input
         stableSince = 0;
         lastSig = null;
-        if (!notified) {
+        if (!notified && !clicked) {
           notified = true;
-          process.stdout.write("\x07");
-          log("  >> CAPTCHA/login fields required: type them in the browser. Waiting...");
+          process.stdout.write("\x07"); // beep: CAPTCHA needed
         }
       } else {
         if (sig !== lastSig) { lastSig = sig; stableSince = Date.now(); }
@@ -145,8 +164,8 @@ async function login(page, account) {
           });
           if (done) {
             clicked = true;
+            clickedAt = Date.now();
             everClicked = true;
-            if (notified) { notified = false; log("  >> All fields filled (CAPTCHA entered)."); }
             log("  Clicked 'Log in'.");
           }
         }
@@ -168,7 +187,7 @@ async function login(page, account) {
           await page.waitForLoadState("load").catch(() => {});
           const st = await pageState(page);
           const out = await isLoggedOut(page);
-          if (Date.now() - lastDiag > 5000) { lastDiag = Date.now(); log(`  [check] state=${st} loginButtonVisible=${out}`); }
+          if (DEBUG && Date.now() - lastDiag > 5000) { lastDiag = Date.now(); log(`  [check] state=${st} loginButtonVisible=${out}`); }
           if (st === "results" || (st !== "loading" && out === false)) return true;
         }
       }
@@ -285,11 +304,32 @@ async function main(account) {
     viewport: { width: 1000, height: 900 },
   });
   const page = context.pages()[0] || (await context.newPage());
+  if (DEBUG) {
+    context.on("response", async r => {
+      const req = r.request();
+      if (!/line\.me/.test(r.url()) || (req.method() === "GET" && r.status() < 400)) return;
+      const body = await r.text().then(t => t.replace(/\s+/g, " ").slice(0, 300), () => "");
+      const loc = r.status() >= 300 && r.status() < 400 ? ` -> ${(r.headers().location || "").slice(0, 200)}` : "";
+      log(`  [net] ${req.method()} ${r.status()} ${r.url().slice(0, 100)}${loc} ${body}`);
+    });
+    const watch = p => p.on("framenavigated", f => f === p.mainFrame() && log(`  [nav] ${f.url().slice(0, 200)}`));
+    const watchConsole = p => p.on("console", m => /error|warning/.test(m.type()) && log(`  [console.${m.type()}] ${m.text().slice(0, 200)}`));
+    for (const w of [watch, watchConsole]) {
+      context.pages().forEach(w);
+      context.on("page", w);
+    }
+  }
 
   try {
     // Log in first and wait for the user; no voting happens until login completes
     // Start from a fresh session so login always begins at the LINE login page
     await context.clearCookies();
+    // LINE remembers the last account in origin storage (not just cookies): wipe it so each account starts clean
+    const cdp = await context.newCDPSession(page);
+    for (const origin of ["https://access.line.me", "https://today.line.me", "https://liff.line.me"]) {
+      await cdp.send("Storage.clearDataForOrigin", { origin, storageTypes: "all" }).catch(() => {});
+    }
+    await cdp.detach().catch(() => {});
     const firstId = Object.keys(POLLS)[0];
     await page.goto(BASE + firstId, { waitUntil: "domcontentloaded" });
     await ev(page, () => { localStorage.clear(); sessionStorage.clear(); });
@@ -325,12 +365,20 @@ module.exports = { main };
 if (require.main === module) {
   (async () => {
     // Accounts share one browser profile, so they must run one at a time
+    const failures = [];
     for (const [i, account] of accounts.entries()) {
       log(`\n====== Started working on account #${i + 1} of ${accounts.length}, email: ${account.email} ======`);
-      await main(account);
+      try {
+        await main(account);
+      } catch (err) {
+        console.error(`  !! Account #${i + 1} (${account.email}) failed: ${err.message}`);
+        failures.push(account.email);
+      }
     }
-  })().catch(err => {
-    console.error(err);
-    process.exit(1);
-  });
+    if (failures.length === accounts.length) {
+      console.error(`\nAll ${accounts.length} account(s) failed. Stopping.`);
+      process.exit(1);
+    }
+    if (failures.length) log(`\nCompleted with ${failures.length} failed account(s): ${failures.join(", ")}`);
+  })();
 }
