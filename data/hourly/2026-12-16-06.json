@@ -46,15 +46,15 @@
       "id": "6b13a895ae130e8308c84164",
       "name": "Mew - Natcha Techamongkalapiwat",
       "tally": 31727,
-      "free": 338355,
-      "total": 370082
+      "free": 338485,
+      "total": 370212
     },
     {
       "id": "6b13a895ae130e8308c84163",
       "name": "Charlotte Austin",
       "tally": 100026,
-      "free": 162270,
-      "total": 262296
+      "free": 162280,
+      "total": 262306
     }
   ],
   "voting.series.8": [
@@ -76,15 +76,15 @@
       "id": "6b13a895ae130e8308c84160",
       "name": "The Water",
       "tally": 3532,
-      "free": 114070,
-      "total": 117602
+      "free": 114075,
+      "total": 117607
     },
     {
       "id": "6b13a895ae130e8308c8415f",
       "name": "Duang with You",
       "tally": 16775,
-      "free": 30845,
-      "total": 47620
+      "free": 30850,
+      "total": 47625
     },
     {
       "id": "6b13a895ae130e8308c8415e",
@@ -111,8 +111,8 @@
       "id": "6b13a895ae130e8308c8415b",
       "name": "PLS Love",
       "tally": 12638,
-      "free": 373730,
-      "total": 386368
+      "free": 373860,
+      "total": 386498
     }
   ],
   "voting.series.4": [
@@ -127,8 +127,8 @@
       "id": "6b13a895ae130e8308c84151",
       "name": "Engfa Waraha / Charlotte Austin",
       "tally": 9636,
-      "free": 115845,
-      "total": 125481
+      "free": 115850,
+      "total": 125486
     },
     {
       "id": "6b13a895ae130e8308c84150",
@@ -141,22 +141,22 @@
       "id": "6b13a895ae130e8308c8414f",
       "name": "Lina Lalina / Mew Natcha",
       "tally": 199961,
-      "free": 392835,
-      "total": 592796
+      "free": 392965,
+      "total": 592926
     },
     {
       "id": "6b13a895a62e28ee11499d06",
       "name": "Teetee Wanpichit / Por Supakarn",
       "tally": 21164,
-      "free": 36560,
-      "total": 57724
+      "free": 36565,
+      "total": 57729
     },
     {
       "id": "6b13a895a62e28ee11499d05",
       "name": "Bint Sireethorn / Puinune Warangsiri",
       "tally": 1691,
-      "free": 14085,
-      "total": 15776
+      "free": 14090,
+      "total": 15781
     },
     {
       "id": "6b13a895a62e28ee11499d04",
@@ -169,8 +169,8 @@
       "id": "6b13a895a62e28ee11499d03",
       "name": "Yin Anan / War Wanarat",
       "tally": 42224,
-      "free": 85350,
-      "total": 127574
+      "free": 85355,
+      "total": 127579
     }
   ],
   "voting.series.6": [
@@ -213,8 +213,8 @@
       "id": "6b13a895a62e28ee11499cfd",
       "name": "Lina - Lalina Schuett",
       "tally": 18698,
-      "free": 371525,
-      "total": 390223
+      "free": 371640,
+      "total": 390338
     },
     {
       "id": "6b13a895a62e28ee11499cfc",
@@ -227,8 +227,8 @@
       "id": "6b13a895a62e28ee11499cfb",
       "name": "Charlotte Austin",
       "tally": 274441,
-      "free": 153785,
-      "total": 428226
+      "free": 153790,
+      "total": 428231
     }
   ],
   "voting.series.3": [
@@ -271,8 +271,8 @@
       "id": "6b13a895a62e28ee11499ced",
       "name": "PLS Love",
       "tally": 287109,
-      "free": 414880,
-      "total": 701989
+      "free": 415010,
+      "total": 702119
     },
     {
       "id": "6b13a895a62e28ee11499cec",
@@ -285,8 +285,8 @@
       "id": "6b13a895a62e28ee11499ceb",
       "name": "Khom Khlang",
       "tally": 10585,
-      "free": 22465,
-      "total": 33050
+      "free": 22470,
+      "total": 33055
     }
   ],
   "voting.movie.6": [
@@ -336,8 +336,8 @@
       "id": "6b13a895a62e28ee11499ccc",
       "name": "Her in frame",
       "tally": 203,
-      "free": 214795,
-      "total": 214998
+      "free": 214915,
+      "total": 215118
     },
     {
       "id": "6b13a895a62e28ee11499ccb",
@@ -401,8 +401,8 @@
       "id": "6b13a895a62e28ee11499cb3",
       "name": "Her in frame - Lalina Schuett",
       "tally": 73699,
-      "free": 373030,
-      "total": 446729
+      "free": 373145,
+      "total": 446844
     }
   ],
   "voting.movie.0": [
@@ -445,8 +445,8 @@
       "id": "6b13a895a62e28ee11499ca5",
       "name": "Her in frame",
       "tally": 3598,
-      "free": 314240,
-      "total": 317838
+      "free": 314350,
+      "total": 317948
     },
     {
       "id": "6b13a895a62e28ee11499ca4",
@@ -459,8 +459,8 @@
       "id": "6b13a895a62e28ee11499ca3",
       "name": "Inherit",
       "tally": 2354,
-      "free": 90175,
-      "total": 92529
+      "free": 90180,
+      "total": 92534
     }
   ]
 }
