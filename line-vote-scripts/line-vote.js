@@ -5,6 +5,8 @@
 const { chromium } = require("playwright");
 const path = require("path");
 
+const accounts = require('./email.json');
+
 const BASE = "https://today.line.me/th/v3/poll/";
 // pollId -> pattern identifying the option to pick (must match exactly one option)
 const POLLS = {
@@ -53,7 +55,7 @@ async function isLoggedOut(page) {
 }
 
 // Goes through LINE's login page. CAPTCHA and terms are left to the user.
-async function login(page) {
+async function login(page, account) {
   log("  Not logged in. Opening LINE login...");
   const context = page.context();
   const loginPage = () => context.pages().find(p => /access\.line\.me/.test(p.url()));
@@ -76,6 +78,8 @@ async function login(page) {
   let codeSince = 0;
   let lastDiag = 0;
   let notified = false;
+  let stableSince = 0;
+  let lastSig = null;
   while (Date.now() < deadline) {
     const cur = page.url();
     if (cur !== lastUrl) { lastUrl = cur; log(`  [page] ${cur.slice(0, 120)}`); }
@@ -93,26 +97,60 @@ async function login(page) {
       }
     }
     const lp = loginPage();
+
     if (lp) {
       everClicked = true; // the user may log in manually, so any visit to the login page counts
-      const ready = await ev(lp, () => {
+      // Prefill credentials only into empty fields so manual typing is never overwritten
+      for (const f of lp.frames()) {
+        const fields = [
+          ['input[name="tid"]', account.email],
+          ['input[name="tpasswd"]', account.password],
+        ];
+        for (const [sel, val] of fields) {
+          const loc = f.locator(sel).first();
+          if (!val || !(await loc.count().catch(() => 0))) continue;
+          if (!(await loc.inputValue({ timeout: 1000 }).catch(() => "x"))) {
+            await loc.click({ timeout: 2000 }).catch(() => {});
+            await loc.pressSequentially(val, { delay: 40, timeout: 5000 }).catch(() => {});
+          }
+        }
+      }
+      // Returns the field values once everything is filled (CAPTCHA is 5 characters), else null
+      const sig = await ev(lp, () => {
         const btn = [...document.querySelectorAll("button")]
           .find(b => /^(log in|เข้าสู่ระบบ)$/i.test(b.innerText.trim()));
         const inputs = [...document.querySelectorAll("input")].filter(i => i.type !== "hidden");
         const captcha = document.querySelector('input[name="captcha"]') || inputs[inputs.length - 1];
-        // CAPTCHA is 5 characters: only proceed once all 5 are typed
         const filled = inputs.length > 0 && inputs.every(i => i.value.length > 0) && captcha.value.length >= 5;
-        if (btn && filled && !btn.disabled) { btn.click(); return true; }
-        return false;
+        return btn && filled && !btn.disabled ? inputs.map(i => i.value).join("|") : null;
       });
-      if (!ready && !notified) {
-        notified = true;
-        process.stdout.write("\x07");
-        log("  >> CAPTCHA/login fields required: type them in the browser. Waiting...");
+      if (!sig) {
+        clicked = false; // page reloaded (e.g. wrong CAPTCHA): wait for new input
+        stableSince = 0;
+        lastSig = null;
+        if (!notified) {
+          notified = true;
+          process.stdout.write("\x07");
+          log("  >> CAPTCHA/login fields required: type them in the browser. Waiting...");
+        }
+      } else {
+        if (sig !== lastSig) { lastSig = sig; stableSince = Date.now(); }
+        // Wait for the values to stay unchanged for 2s so the CAPTCHA can still be corrected
+        if (!clicked && Date.now() - stableSince >= 2000) {
+          const done = await ev(lp, () => {
+            const btn = [...document.querySelectorAll("button")]
+              .find(b => /^(log in|เข้าสู่ระบบ)$/i.test(b.innerText.trim()));
+            if (btn && !btn.disabled) { btn.click(); return true; }
+            return false;
+          });
+          if (done) {
+            clicked = true;
+            everClicked = true;
+            if (notified) { notified = false; log("  >> All fields filled (CAPTCHA entered)."); }
+            log("  Clicked 'Log in'.");
+          }
+        }
       }
-      if (ready && notified) { notified = false; log("  >> All fields filled (CAPTCHA entered)."); }
-      if (ready && !clicked) { clicked = true; everClicked = true; log("  Clicked 'Log in'."); }
-      if (!ready) clicked = false; // page reloaded (e.g. wrong CAPTCHA): wait for new input
     } else if (everClicked) {
       // Left the login page after we clicked Log in: let redirects/terms settle, then verify
       await sleep(3000);
@@ -241,7 +279,7 @@ async function votePoll(page, pollId, pattern) {
   return outcome;
 }
 
-async function main() {
+async function main(account) {
   const context = await chromium.launchPersistentContext(PROFILE_DIR, {
     headless: false,
     viewport: { width: 1000, height: 900 },
@@ -258,7 +296,7 @@ async function main() {
     await page.reload({ waitUntil: "domcontentloaded" });
     await pageState(page);
     if ((await isLoggedOut(page)) !== false) {
-      if (!(await login(page))) throw new Error("Login timed out. Nothing was voted.");
+      if (!(await login(page, account))) throw new Error("Login timed out. Nothing was voted.");
       log("  Logged in. Starting votes...");
     }
 
@@ -285,7 +323,13 @@ async function main() {
 module.exports = { main };
 
 if (require.main === module) {
-  main().catch(err => {
+  (async () => {
+    // Accounts share one browser profile, so they must run one at a time
+    for (const [i, account] of accounts.entries()) {
+      log(`\n====== Started working on account #${i + 1} of ${accounts.length}, email: ${account.email} ======`);
+      await main(account);
+    }
+  })().catch(err => {
     console.error(err);
     process.exit(1);
   });
