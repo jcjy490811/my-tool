@@ -1,0 +1,8 @@
+{
+    "input_file": "not_oauth2.txt",
+    "output_file": "oauth2.txt",
+    "concurrent": 2,
+    "proxy": {
+        "mode": "none"
+    }
+}
