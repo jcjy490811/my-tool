@@ -84,7 +84,7 @@ def main():
             parts = line.split("----")
             if len(parts) < 4:
                 continue
-            user_email, _, client_id, refresh_token = parts[:4]
+            user_email, password, client_id, refresh_token = parts[:4]
             print(f"Checking {user_email}...")
             try:
                 access_token = get_access_token(client_id, refresh_token)
@@ -92,7 +92,7 @@ def main():
                     print(f"  [FAIL] Could not refresh access token for {user_email}")
                     continue
                 emails = fetch_latest_emails(user_email, access_token, limit=3)
-                out.write(f"=== ACCOUNT: {user_email} ===\n")
+                out.write(f"=== ACCOUNT: {user_email}----{password} ===\n")
                 out.write("\n".join(emails) if emails else "No emails found.\n")
                 out.write("\n\n")
                 print(f"  [OK] Exported {len(emails)} emails.")

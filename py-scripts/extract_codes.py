@@ -2,7 +2,7 @@ import re
 import html
 
 INPUT_FILE = "exported_emails.txt"
-OUTPUT_FILE = "codes.txt"
+OUTPUT_FILE = "results.txt"
 
 
 def extract_code_from_body(raw_body):
@@ -32,9 +32,10 @@ def main():
     account_blocks = re.split(r"=== ACCOUNT:\s*(.+?)\s*===", content)
 
     results = []
-    # account_blocks[1], [3], [5]... are email addresses;, [4], [6]... are their email blocks
+    # account_blocks[1], [3], [5]... are "email----password" headers;, [4], [6]... are their email blocks
     for i in range(1, len(account_blocks), 2):
-        user_email = account_blocks[i].strip()
+        account_header = account_blocks[i].strip()
+        user_email, _, password = account_header.partition("----")
         emails_section = account_blocks[i + 1]
 
         # Split individual emails inside this account's section
@@ -50,10 +51,10 @@ def main():
                     break  # Stop at the newest email that contains a code
 
         if found_code:
-            results.append(f"{user_email}----{found_code}")
+            results.append(f"{user_email}----{password}----{found_code}")
             print(f"[OK] {user_email} -> {found_code}")
         else:
-            results.append(f"{user_email}----NO_CODE_FOUND")
+            results.append(f"{user_email}----{password}----NO_CODE_FOUND")
             print(f"[WARN] {user_email} -> No code found")
 
     with open(OUTPUT_FILE, "w", encoding="utf-8") as out:

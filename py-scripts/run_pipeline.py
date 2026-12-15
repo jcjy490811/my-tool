@@ -4,7 +4,7 @@
 依次执行三个步骤，复用各脚本原有的文件约定：
   1) get_refresh_token.main()  读取 not_oauth2.txt，写入 oauth2.txt
   2) read_emails.main()        读取 oauth2.txt，写入 exported_emails.txt
-  3) extract_codes.main()      读取 exported_emails.txt，写入 codes.txt
+  3) extract_codes.main()      读取 exported_emails.txt，写入 results.txt（email----password----code）
 
 用法：
     python run_pipeline.py
@@ -71,7 +71,7 @@ def main():
     step_extract_codes()
 
     print("=" * 60)
-    print("全部完成！最终结果见 codes.txt")
+    print("全部完成！最终结果见 results.txt")
     print("=" * 60)
 
 
