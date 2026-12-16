@@ -7,6 +7,7 @@ TOKEN_URL = "https://login.microsoftonline." + "com/common/oauth2/v2.0/token"
 IMAP_HOST = "outlook.office365." + "com"
 INPUT_FILE = "oauth2.txt"
 EXPORT_FILE = "exported_emails.txt"
+SUBJECT_FILTER = "TBO AWARDS Official"
 
 
 def decode_str(s):
@@ -36,13 +37,19 @@ def get_access_token(client_id, refresh_token):
     return resp.json().get("access_token")
 
 
-def fetch_latest_emails(user_email, access_token, limit=3):
+def fetch_latest_emails(user_email, access_token, limit=3, subject_filter=SUBJECT_FILTER):
     auth_string = f"user={user_email}\x01auth=Bearer {access_token}\x01\x01"
     mail = imaplib.IMAP4_SSL(IMAP_HOST, 993)
     mail.authenticate("XOAUTH2", lambda x: auth_string.encode("utf-8"))
     mail.select("INBOX")
 
-    status, messages = mail.search(None, "ALL")
+    # Only look at emails whose subject contains subject_filter (e.g. the
+    # real verification mail), so unrelated Microsoft account notifications
+    # don't get picked up as the "latest" email.
+    if subject_filter:
+        _, messages = mail.search(None, f'(SUBJECT "{subject_filter}")')
+    else:
+        _, messages = mail.search(None, "ALL")
     mail_ids = messages[0].split()
     latest_ids = mail_ids[-limit:] if len(mail_ids) >= limit else mail_ids
 
