@@ -1,16 +1,15 @@
 """
-一体化脚本（跳过获取 refresh token）：read_emails + extract_codes 合并版
+一体化脚本：read_emails + extract_codes 合并版
 
-适用场景：你已经有 refresh token 文件（如 accounts_group.txt 或 oauth2.txt，
-格式为 email----password----client_id----refresh_token），不需要再跑
-get_refresh_token 那一步，直接从读邮件开始。
+适用场景：你已经有 refresh token 文件（如 accounts_group.txt，
+格式为 email----password----client_id----refresh_token，直接从读邮件开始。
 
   1) step2_read_emails()        读取 token 文件（默认 accounts_group.txt），写入 exported_emails.txt
   2) step3_extract_codes()      读取 exported_emails.txt，写入 results.txt（email----password----code）
 
 用法：
     python all_in_one_no_token.py
-    python all_in_one_no_token.py --tokens-file oauth2.txt
+    python all_in_one_no_token.py --tokens-file xxx.txt
     python all_in_one_no_token.py --only-codes      # 只跑第 2 步，从已有 exported_emails.txt 开始
 """
 import argparse
@@ -206,7 +205,7 @@ def parse_args():
     parser.add_argument(
         "--tokens-file", default="accounts_group.txt",
         help="已有 refresh token 的文件路径，格式 email----password----client_id----refresh_token"
-             "（默认 accounts_group.txt，可传入如 oauth2.txt）",
+             "（默认 accounts_group.txt，可传入如 xxx.txt）",
     )
     parser.add_argument(
         "--only-codes", action="store_true",
