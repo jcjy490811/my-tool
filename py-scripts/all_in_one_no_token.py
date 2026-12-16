@@ -11,6 +11,27 @@
     python all_in_one_no_token.py
     python all_in_one_no_token.py --tokens-file xxx.txt
     python all_in_one_no_token.py --only-codes      # 只跑第 2 步，从已有 exported_emails.txt 开始
+
+运行环境准备：
+  macOS:
+    1. 安装 Python 3（https://www.python.org/downloads/，或使用 Homebrew：brew install python）。
+    2. 在终端确认安装：python3 --version
+    3. 在脚本目录创建并启用虚拟环境：
+       python3 -m venv .venv
+       source .venv/bin/activate
+    4. 安装依赖：python -m pip install requests
+    5. 运行脚本：python all_in_one_no_token.py
+
+  Windows (PowerShell):
+    1. 从 https://www.python.org/downloads/ 安装 Python 3，并勾选 “Add python.exe to PATH”。
+    2. 在 PowerShell 确认安装：py --version
+    3. 在脚本目录创建并启用虚拟环境：
+       py -m venv .venv
+       .\\.venv\\Scripts\\Activate.ps1
+    4. 安装依赖：python -m pip install requests
+    5. 运行脚本：python all_in_one_no_token.py
+
+  若不想启用虚拟环境，可用对应的 Python 命令运行 pip 和脚本。
 """
 import argparse
 import html
