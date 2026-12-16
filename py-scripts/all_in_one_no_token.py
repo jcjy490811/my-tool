@@ -12,6 +12,10 @@
     python all_in_one_no_token.py --tokens-file xxx.txt
     python all_in_one_no_token.py --only-codes      # 只跑第 2 步，从已有 exported_emails.txt 开始
 
+输入文件说明：
+  默认读取 accounts_group.txt。请将它放在运行脚本时所在的目录（通常就是脚本所在目录），
+  并从该目录运行脚本；如果文件在其他位置，请用 --tokens-file 指定路径。
+
 运行环境准备：
   macOS:
     1. 安装 Python 3（https://www.python.org/downloads/，或使用 Homebrew：brew install python）。
