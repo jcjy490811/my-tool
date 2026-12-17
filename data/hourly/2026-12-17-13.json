@@ -11,8 +11,8 @@
       "id": "6b13a895ae130e8308c84169",
       "name": "Auau - Thanapoom Sethasitthikul",
       "tally": 11067,
-      "free": 70995,
-      "total": 82062
+      "free": 71015,
+      "total": 82082
     },
     {
       "id": "6b13a895ae130e8308c84168",
@@ -32,29 +32,29 @@
       "id": "6b13a895ae130e8308c84166",
       "name": "Lina - Lalina Schuett",
       "tally": 3263,
-      "free": 50710,
-      "total": 53973
+      "free": 51010,
+      "total": 54273
     },
     {
       "id": "6b13a895ae130e8308c84165",
       "name": "Save - Worapong Waloh",
       "tally": 745,
-      "free": 11120,
-      "total": 11865
+      "free": 11125,
+      "total": 11870
     },
     {
       "id": "6b13a895ae130e8308c84164",
       "name": "Mew - Natcha Techamongkalapiwat",
       "tally": 34951,
-      "free": 395190,
-      "total": 430141
+      "free": 395825,
+      "total": 430776
     },
     {
       "id": "6b13a895ae130e8308c84163",
       "name": "Charlotte Austin",
       "tally": 113509,
-      "free": 162900,
-      "total": 276409
+      "free": 162915,
+      "total": 276424
     }
   ],
   "voting.series.8": [
@@ -97,22 +97,22 @@
       "id": "6b13a895ae130e8308c8415d",
       "name": "Mr. Fanboy",
       "tally": 4245,
-      "free": 70205,
-      "total": 74450
+      "free": 70220,
+      "total": 74465
     },
     {
       "id": "6b13a895ae130e8308c8415c",
       "name": "Nour",
-      "tally": 8310,
+      "tally": 8610,
       "free": 13415,
-      "total": 21725
+      "total": 22025
     },
     {
       "id": "6b13a895ae130e8308c8415b",
       "name": "PLS Love",
       "tally": 13277,
-      "free": 441505,
-      "total": 454782
+      "free": 442450,
+      "total": 455727
     }
   ],
   "voting.series.4": [
@@ -120,8 +120,8 @@
       "id": "6b13a895ae130e8308c84152",
       "name": "Tee Bunyakiet / Heng Tatpong",
       "tally": 608,
-      "free": 3325,
-      "total": 3933
+      "free": 3330,
+      "total": 3938
     },
     {
       "id": "6b13a895ae130e8308c84151",
@@ -134,15 +134,15 @@
       "id": "6b13a895ae130e8308c84150",
       "name": "Bank Artit / Copter Nuntapong",
       "tally": 7608,
-      "free": 59175,
-      "total": 66783
+      "free": 59185,
+      "total": 66793
     },
     {
       "id": "6b13a895ae130e8308c8414f",
       "name": "Lina Lalina / Mew Natcha",
       "tally": 201577,
-      "free": 460370,
-      "total": 661947
+      "free": 461330,
+      "total": 662907
     },
     {
       "id": "6b13a895a62e28ee11499d06",
@@ -155,22 +155,22 @@
       "id": "6b13a895a62e28ee11499d05",
       "name": "Bint Sireethorn / Puinune Warangsiri",
       "tally": 1691,
-      "free": 14230,
-      "total": 15921
+      "free": 14240,
+      "total": 15931
     },
     {
       "id": "6b13a895a62e28ee11499d04",
       "name": "Auau Thanapoom / Save Worapong",
       "tally": 6599,
-      "free": 79465,
-      "total": 86064
+      "free": 79490,
+      "total": 86089
     },
     {
       "id": "6b13a895a62e28ee11499d03",
       "name": "Yin Anan / War Wanarat",
       "tally": 42839,
-      "free": 85745,
-      "total": 128584
+      "free": 85750,
+      "total": 128589
     }
   ],
   "voting.series.6": [
@@ -192,8 +192,8 @@
       "id": "6b13a895a62e28ee11499d00",
       "name": "Bint - Sireethorn Leearamwat",
       "tally": 11763,
-      "free": 13120,
-      "total": 24883
+      "free": 13125,
+      "total": 24888
     },
     {
       "id": "6b13a895a62e28ee11499cff",
@@ -206,15 +206,15 @@
       "id": "6b13a895a62e28ee11499cfe",
       "name": "Engfa Waraha",
       "tally": 406558,
-      "free": 58645,
-      "total": 465203
+      "free": 58650,
+      "total": 465208
     },
     {
       "id": "6b13a895a62e28ee11499cfd",
       "name": "Lina - Lalina Schuett",
       "tally": 27188,
-      "free": 439965,
-      "total": 467153
+      "free": 440945,
+      "total": 468133
     },
     {
       "id": "6b13a895a62e28ee11499cfc",
@@ -227,8 +227,8 @@
       "id": "6b13a895a62e28ee11499cfb",
       "name": "Charlotte Austin",
       "tally": 303470,
-      "free": 154450,
-      "total": 457920
+      "free": 154460,
+      "total": 457930
     }
   ],
   "voting.series.3": [
@@ -243,8 +243,8 @@
       "id": "6b13a895a62e28ee11499cf1",
       "name": "Fulfill",
       "tally": 476090,
-      "free": 217575,
-      "total": 693665
+      "free": 217645,
+      "total": 693735
     },
     {
       "id": "6b13a895a62e28ee11499cf0",
@@ -271,22 +271,22 @@
       "id": "6b13a895a62e28ee11499ced",
       "name": "PLS Love",
       "tally": 289587,
-      "free": 484920,
-      "total": 774507
+      "free": 486005,
+      "total": 775592
     },
     {
       "id": "6b13a895a62e28ee11499cec",
       "name": "The Water",
       "tally": 4414,
-      "free": 120835,
-      "total": 125249
+      "free": 120840,
+      "total": 125254
     },
     {
       "id": "6b13a895a62e28ee11499ceb",
       "name": "Khom Khlang",
       "tally": 10895,
-      "free": 22875,
-      "total": 33770
+      "free": 22885,
+      "total": 33780
     }
   ],
   "voting.movie.6": [
@@ -336,8 +336,8 @@
       "id": "6b13a895a62e28ee11499ccc",
       "name": "Her in frame",
       "tally": 321,
-      "free": 271635,
-      "total": 271956
+      "free": 272520,
+      "total": 272841
     },
     {
       "id": "6b13a895a62e28ee11499ccb",
@@ -366,8 +366,8 @@
       "id": "6b13a895a62e28ee11499cb8",
       "name": "Possessed - Eisaya Hosuwan",
       "tally": 34572,
-      "free": 217790,
-      "total": 252362
+      "free": 217860,
+      "total": 252432
     },
     {
       "id": "6b13a895a62e28ee11499cb7",
@@ -387,8 +387,8 @@
       "id": "6b13a895a62e28ee11499cb5",
       "name": "The Stain - Engfa Waraha",
       "tally": 402182,
-      "free": 62730,
-      "total": 464912
+      "free": 62745,
+      "total": 464927
     },
     {
       "id": "6b13a895a62e28ee11499cb4",
@@ -401,8 +401,8 @@
       "id": "6b13a895a62e28ee11499cb3",
       "name": "Her in frame - Lalina Schuett",
       "tally": 76693,
-      "free": 444255,
-      "total": 520948
+      "free": 445335,
+      "total": 522028
     }
   ],
   "voting.movie.0": [
@@ -424,15 +424,15 @@
       "id": "6b13a895a62e28ee11499ca8",
       "name": "Possessed",
       "tally": 1929,
-      "free": 212295,
-      "total": 214224
+      "free": 212360,
+      "total": 214289
     },
     {
       "id": "6b13a895a62e28ee11499ca7",
       "name": "The Stain",
       "tally": 868,
-      "free": 45345,
-      "total": 46213
+      "free": 45350,
+      "total": 46218
     },
     {
       "id": "6b13a895a62e28ee11499ca6",
@@ -445,8 +445,8 @@
       "id": "6b13a895a62e28ee11499ca5",
       "name": "Her in frame",
       "tally": 3650,
-      "free": 380920,
-      "total": 384570
+      "free": 381965,
+      "total": 385615
     },
     {
       "id": "6b13a895a62e28ee11499ca4",
