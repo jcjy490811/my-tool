@@ -2,11 +2,12 @@ name: Fetch Vote Data
 
 on:
   schedule:
-    # Several triggers per hour: GitHub's scheduler can delay or drop runs,
-    # and fetch.js overwrites the same China-hour file, so extras are safe.
-    - cron: '7 * * * *'
-    - cron: '27 * * * *'
-    - cron: '47 * * * *'
+    # Every 2 hours, 3 triggers each: GitHub's scheduler can delay or drop runs,
+    # and all three land in the same China-hour file, which fetch.js overwrites,
+    # so the extra runs are safe.
+    - cron: '7 */2 * * *'
+    - cron: '27 */2 * * *'
+    - cron: '47 */2 * * *'
 
     # Additional: every 30 minutes from 22:00 to 23:30 China time
     - cron: '0,30 14,15 * * *'

@@ -47,16 +47,23 @@ console.log(
 if (eventName === "schedule") {
   let scheduledTime = null;
 
-  // Scheduler 1: every hour at a fixed minute UTC (7, 27 or 47)
-  if (/^\d+ \* \* \* \*$/.test(cron)) {
-    const scheduledMinute = Number(cron.split(" ")[0]);
+  // Scheduler 1: every N hours (default 1) at a fixed minute UTC (e.g. "7 */2 * * *")
+  const everyNHours = cron.match(/^(\d+) (?:\*|\*\/(\d+)) \* \* \*$/);
+  if (everyNHours) {
+    const scheduledMinute = Number(everyNHours[1]);
+    const step = Number(everyNHours[2] || 1);
 
     scheduledTime = new Date(actualStart);
-    scheduledTime.setUTCMinutes(scheduledMinute, 0, 0);
+    scheduledTime.setUTCHours(
+      Math.floor(scheduledTime.getUTCHours() / step) * step,
+      scheduledMinute,
+      0,
+      0
+    );
 
     if (actualStart < scheduledTime) {
       scheduledTime.setUTCHours(
-        scheduledTime.getUTCHours() - 1
+        scheduledTime.getUTCHours() - step
       );
     }
   }
