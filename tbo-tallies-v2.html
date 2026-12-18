@@ -216,6 +216,62 @@ const INDEX_URL = "./data/index.json";
 const LINE_INDEX_URL = "./data/line/index.json";
 const LINE_POLL_URL = "https://today.line.me/th/v3/poll/";
 
+// Hard-coded English names for LINE polls (keys: poll page id / normalized Thai label).
+// Labels not listed fall back to an English "(...)" in the label, then to the original text.
+const LINE_TITLES = {
+  "vXJNj83": "Thai Series of the Year (GL)",
+  "MLGrk00": "Actress in a Series of the Year",
+  "MLGrkM3": "Couple of the Year (Best Couple)",
+  "YarVNYB": "Outstanding Rising Star Award",
+  "vXJY8W3": "Thai Movie of the Year",
+  "mWvQ1Ee": "Actress in a Movie of the Year",
+  "0M23E0z": "Outstanding Thai Series on the Global Stage"
+};
+
+const LINE_NAMES = {
+  "ชาล็อต ออสติน": "Charlotte Austin",
+  "หลิงหลิง - ศิริลักษณ์ คอง": "Lingling - Sirilak Kwong",
+  "ลีน่า - ลลินา ชูเอ็ทท์": "Lina - Lalina Schuett",
+  "อิงฟ้า วราหะ": "Engfa Waraha",
+  "ปุยนุ่น - วรางค์ศิริ ธนจรัสวรภัทร์": "Puinune - Warangsiri Thanajarasworapat",
+  "บิ๊นท์ - สิรีธร ลีห์อร่ามวัฒน์": "Bint - Sireethorn Leearamwat",
+  "ออม กรณ์นภัส เศรษฐรัตนพงศ์": "Orm Kornnaphat Sethratanapong",
+  "เอินเอิน - ฟาติมา เดชะวลีกุล": "Earnearn - Fatima Dechawaleekul",
+  "หมิว - ณัชชา เตชะมงคลาภิวัฒน์": "Mew - Natcha Techamongkalapiwat",
+  "เซฟ - วรพงษ์ วาเลาะ": "Save - Worapong Waloh",
+  "ตี๋ - บุญยเกียรติ วงค์ษาแจ่ม": "Tee - Bunyakiet Wongsajam",
+  "เจมส์ - ศุภมงคล วงศ์วิสุทธิ์": "James - Supamongkon Wongwisut",
+  "อู่อู๋ - ธนภูมิ เศรษฐสิทธิกุล": "Auau - Thanapoom Sethasitthikul",
+  "แบงค์ - อาทิตย์ ตั้งวิบูลย์พาณิชย์": "Bank - Artit Tangwiboonpanit",
+  "หยิ่น - อานันท์ ว่อง วอร์ - วนรัตน์ รัศมีรัตน์": "Yin Anan / War Wanarat",
+  "อู่อู๋ - ธนภูมิ เศรษฐสิทธิกุล เซฟ - วรพงษ์ วาเลาะ": "Auau Thanapoom / Save Worapong",
+  "บิ๊นท์ - สิรีธร ลีห์อร่ามวัฒน์ ปุยนุ่น - วรางค์ศิริ ธนจรัสวรภัทร์": "Bint Sireethorn / Puinune Warangsiri",
+  "ตี๋ตี๋ - วันพิชิต นิมิตภาคภูมิ ป๋อ - ศุภการ จิรโชติกุล": "Teetee Wanpichit / Por Supakarn",
+  "ลีน่า - ลลินา ชูเอ็ทท์ หมิว - ณัชชา เตชะมงคลาภิวัฒน์": "Lina Lalina / Mew Natcha",
+  "แบงค์ - อาทิตย์ ตั้งวิบูลย์พาณิชย์ คอปเตอร์ - นันทพงศ์ วงศ์สกุลยง": "Bank Artit / Copter Nuntapong",
+  "อิงฟ้า วราหะ ชาร์ล็อต ออสติน": "Engfa Waraha / Charlotte Austin",
+  "ตี๋ - บุญยเกียรติ วงค์ษาแจ่ม เฮง - ทัตพงศ์ โรจน์แสงเรือง": "Tee Bunyakiet / Heng Tatpong",
+  "TAME เลี้ยงไม่เชื่อง": "TAME",
+  "คุณยายวรนาฏ (Inherit)": "Inherit",
+  "ลลินา ชูเอ็ทท์ - Her in frame เธอในภาพนั้น": "Lalina Schuett - Her in Frame",
+  "ณิชา ยนตรรักษ์ - จีบซ้ำซ้ำ เฮนรี่จำไม่ได้": "Nicha Yontararak - Henry's First Dates",
+  "อิงฟ้า วราหะ - ราคี (The Stain)": "Engfa Waraha - The Stain",
+  "พิมพ์มาดา ใจสักเสริญ - TAME เลี้ยงไม่เชื่อง": "Pimmada Jaisakserm - TAME",
+  "ศรัณย์รัชต์ เผือกพิพัฒน์ - ข้างบ้าน (Our House)": "Saranrat Phueakpipat - Our House",
+  "อิษยา ฮอสุวรรณ - ผีเข้า": "Eisaya Hosuwan - Possessed",
+  "อัจฉรีย์ ศรีสุข - อีแหล่ แอรี่ เกาหลี โอปป้า": "Atcharee Srisuk - Elae Airy in Busan",
+  "โจริญ คัมภีรพันธุ์ - เทอม 4": "Jorin Khumpiraphan - Haunted Universities 4"
+};
+
+const normLabel = s => String(s).replace(/"/g, "").replace(/\s+/g, " ").trim();
+
+function lineEnglish(label) {
+  const key = normLabel(label);
+  if (LINE_NAMES[key]) return LINE_NAMES[key];
+  const m = key.match(/\(([^()]*[A-Za-z][^()]*)\)\s*$/);
+  return m ? m[1].trim() : key;
+}
+
 let currentMode = "daily";
 let selectedDate = null; // null = today (live)
 
@@ -524,7 +580,7 @@ function renderLinePoll(pollId, snapshots) {
   const body = rows.map((r, i) => `
     <tr>
       <td>${i + 1}</td>
-      <td>${esc(r.label)}</td>
+      <td>${esc(lineEnglish(r.label))}</td>
       ${snapshots.map((s, k) => {
         const poll = pollIn(s);
         const cur = votesOf(s, r.label);
@@ -549,7 +605,7 @@ function renderLinePoll(pollId, snapshots) {
   }).join("");
 
   return `
-    <h2><a href="${LINE_POLL_URL}${esc(pollId)}" target="_blank" rel="noopener noreferrer">${esc(latest.title)}</a>
+    <h2><a href="${LINE_POLL_URL}${esc(pollId)}" target="_blank" rel="noopener noreferrer">${esc(LINE_TITLES[pollId] || latest.title)}</a>
       <small>(${esc(pollId)})</small></h2>
     <div class="table-wrap">
     <table>
