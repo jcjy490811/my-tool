@@ -576,7 +576,7 @@ function renderLineDateBar(dates) {
 }
 
 function renderLinePoll(pollId, snapshots) {
-  const pollIn = snap => snap.data.polls.find(p => p.pageId === pollId);
+  const pollIn = snap => (snap.data || snap).polls.find(p => p.pageId === pollId);
   const latest = pollIn(snapshots[snapshots.length - 1]);
   if (!latest) return "";
 
@@ -613,7 +613,7 @@ function renderLinePoll(pollId, snapshots) {
 
   const totals = snapshots.map((s, k) => {
     const cur = pollIn(s)?.totalVotes ?? null;
-    const prevPoll = k > 0 ? pollIn(snapshots[k - 1]) : s.prevData ? s.prevData.polls.find(p => p.pageId === pollId) : null;
+    const prevPoll = k > 0 ? pollIn(snapshots[k - 1]) : s.prevData ? pollIn(s.prevData) : null;
     const prev = prevPoll ? prevPoll.totalVotes : null;
     return `
       <td class="hour-start"><b>100%</b></td>
