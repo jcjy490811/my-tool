@@ -114,6 +114,7 @@
   }
 
   .table-wrap table { margin: 0; }
+  .table-wrap table.line-table { min-width: 0; width: max-content; }
 
   /* Group (hour/date) header and separator */
   .hour-group {
@@ -624,7 +625,7 @@ function renderLinePoll(pollId, snapshots) {
     <h2><a href="${LINE_POLL_URL}${esc(pollId)}" target="_blank" rel="noopener noreferrer">${esc(LINE_TITLES[pollId] || latest.title)}</a>
       <small>(${esc(pollId)})</small></h2>
     <div class="table-wrap">
-    <table>
+    <table class="line-table">
       <thead>
         <tr><th rowspan="2">#</th><th rowspan="2" class="nominee-column">Option</th>${header}</tr>
         <tr>${sub}</tr>
