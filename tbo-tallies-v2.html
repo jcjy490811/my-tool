@@ -186,11 +186,13 @@
   <button id="lineBtn">Line</button>
   <button id="dailyBtn" class="active">Website Daily</button>
   <button id="hourlyBtn">Website Hourly</button>
+  <button id="totalBtn">Total</button>
   <button id="refresh">Refresh</button>
 </div>
 <div class="mode-hint">
   <b>Line</b> shows public LINE TODAY poll counts, saved every 4 hours. Tap <b>Website Daily</b> to see daily data
   and comparisons with the previous day, or <b>Website Hourly</b> to see snapshots taken every 2 hours.
+  <b>Total</b> combines live website data with the latest Line snapshot: Final = 50% website % + 50% Line %.
   Swipe the table left/right to see more columns.
 </div>
 <div id="dateBar" style="margin-top:8px"></div>
@@ -262,6 +264,20 @@ const LINE_NAMES = {
   "อัจฉรีย์ ศรีสุข - อีแหล่ แอรี่ เกาหลี โอปป้า": "Atcharee Srisuk - Elae Airy in Busan",
   "โจริญ คัมภีรพันธุ์ - เทอม 4": "Jorin Khumpiraphan - Haunted Universities 4"
 };
+
+// Website category -> LINE poll page id (Ensemble Cast has no LINE poll).
+const TOTAL_PAIRS = [
+  ["voting.series.3", "vXJNj83"],
+  ["voting.series.6", "MLGrk00"],
+  ["voting.series.4", "MLGrkM3"],
+  ["voting.series.9", "YarVNYB"],
+  ["voting.movie.0", "vXJY8W3"],
+  ["voting.movie.2", "mWvQ1Ee"],
+  ["voting.series.8", "0M23E0z"],
+];
+
+// Order- and punctuation-insensitive key to match website and LINE names.
+const matchKey = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").sort().join(" ");
 
 const normLabel = s => String(s).replace(/"/g, "").replace(/\s+/g, " ").trim();
 
@@ -664,6 +680,98 @@ async function loadLine() {
     "Last snapshot: " + new Date(snapshots[snapshots.length - 1].data.fetchedAt).toLocaleString();
 }
 
+const pct2 = n => n == null ? "—" : n.toFixed(2) + "%";
+
+function renderTotalCategory(catKey, pollId, siteRows, poll) {
+  const siteSum = siteRows.reduce((s, r) => s + r.total, 0);
+  const lineSum = poll ? poll.totalVotes || poll.options.reduce((s, o) => s + (o.votes || 0), 0) : 0;
+
+  const rows = new Map();
+  for (const r of siteRows) {
+    rows.set(matchKey(r.name), { name: r.name, site: r.total, line: null });
+  }
+  for (const o of (poll ? poll.options : [])) {
+    const english = lineEnglish(o.label);
+    const key = matchKey(english);
+    const row = rows.get(key) || { name: english, site: null, line: null };
+    row.line = o.votes;
+    rows.set(key, row);
+  }
+
+  const list = [...rows.values()].map(r => {
+    const sitePct = r.site != null && siteSum ? r.site / siteSum * 100 : null;
+    const linePct = r.line != null && lineSum ? r.line / lineSum * 100 : null;
+    return { ...r, sitePct, linePct, final: 0.5 * (sitePct || 0) + 0.5 * (linePct || 0) };
+  }).sort((a, b) => b.final - a.final);
+
+  return `
+    <h2>${esc(LINE_TITLES[pollId] || CATS[catKey])} <small>(${esc(catKey)} + Line ${esc(pollId)})</small></h2>
+    <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th class="nominee-column">Nominee</th>
+          <th class="hour-start">Website (votes / total)</th>
+          <th>Website %</th>
+          <th class="hour-start">Line (votes / total)</th>
+          <th>Line %</th>
+          <th class="hour-start">Final</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${list.map((r, i) => `
+          <tr>
+            <td>${i + 1}</td>
+            <td>${esc(r.name)}</td>
+            <td class="hour-start">${r.site == null ? "—" : `${fmt(r.site)} / ${fmt(siteSum)}`}</td>
+            <td>${pct2(r.sitePct)}</td>
+            <td class="hour-start">${r.line == null ? "—" : `${fmt(r.line)} / ${fmt(lineSum)}`}</td>
+            <td>${pct2(r.linePct)}</td>
+            <td class="hour-start"><b>${pct2(r.final)}</b></td>
+          </tr>`).join("")}
+        <tr>
+          <td></td><td><b>Total</b></td>
+          <td class="hour-start"><b>${fmt(siteSum)}</b></td><td>100.00%</td>
+          <td class="hour-start"><b>${fmt(lineSum)}</b></td><td>100.00%</td>
+          <td class="hour-start"><b>100.00%</b></td>
+        </tr>
+      </tbody>
+    </table>
+    </div>`;
+}
+
+async function loadTotal() {
+  const out = document.getElementById("out");
+  const status = document.getElementById("status");
+  document.getElementById("dateBar").innerHTML = "";
+
+  const liveData = await getLiveData();
+
+  let lineSnap = null;
+  try {
+    const files = ((await getJSON(LINE_INDEX_URL)).hourlyFiles || []).sort();
+    if (files.length) lineSnap = await getJSON(`./data/line/hourly/${files[files.length - 1]}`);
+  } catch {
+    // No LINE snapshot saved yet; Line columns stay empty.
+  }
+
+  status.textContent = lineSnap
+    ? `Website: live API | Line: latest snapshot (${new Date(lineSnap.fetchedAt).toLocaleString()}), updated every 4 hours`
+    : "Website: live API | Line: no snapshot saved yet";
+
+  out.innerHTML = TOTAL_PAIRS.map(([catKey, pollId]) =>
+    renderTotalCategory(
+      catKey,
+      pollId,
+      liveData[catKey] || [],
+      lineSnap ? lineSnap.polls.find(p => p.pageId === pollId) : null
+    )
+  ).join("");
+
+  document.getElementById("ts").textContent = "Live: " + new Date().toLocaleString();
+}
+
 async function load() {
   const out = document.getElementById("out");
   const status = document.getElementById("status");
@@ -673,6 +781,7 @@ async function load() {
 
   try {
     if (currentMode === "line") return await loadLine();
+    if (currentMode === "total") return await loadTotal();
 
     const index = await getJSON(INDEX_URL);
     const chinaNow = chinaDateParts();
@@ -813,6 +922,9 @@ function setMode(mode) {
   document.getElementById("lineBtn")
     .classList.toggle("active", mode === "line");
 
+  document.getElementById("totalBtn")
+    .classList.toggle("active", mode === "total");
+
   load();
 }
 
@@ -824,6 +936,9 @@ document.getElementById("dailyBtn").onclick =
 
 document.getElementById("lineBtn").onclick =
   () => setMode("line");
+
+document.getElementById("totalBtn").onclick =
+  () => setMode("total");
 
 document.getElementById("refresh").onclick = load;
 
