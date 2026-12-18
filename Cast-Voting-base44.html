@@ -280,6 +280,7 @@
 
     async function fetchStats() {
       const btn = document.getElementById("refreshStatsBtn");
+      const registryBtn = document.getElementById("registryBtn");
       btn.disabled = true;
       for (const [, refs] of cardMap) refs.statsEl.innerHTML = `ID: <code>${refs.id}</code> | Loading stats...`;
 
@@ -315,6 +316,7 @@
         for (const [, refs] of cardMap) refs.statsEl.innerHTML = `ID: <code>${refs.id}</code> | Stats error: ${e.message}`;
       } finally {
         btn.disabled = false;
+        registryBtn.disabled = false;
       }
     }
 
