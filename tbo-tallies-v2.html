@@ -185,11 +185,13 @@
 <div>
   <button id="dailyBtn" class="active">Daily</button>
   <button id="hourlyBtn">Hourly</button>
+  <button id="lineBtn">Line</button>
   <button id="refresh">Refresh</button>
 </div>
 <div class="mode-hint">
   Tap <b>Daily</b> to see daily data and comparisons with the previous day, or <b>Hourly</b> to see hour-by-hour
-  snapshots. Swipe the table left/right to see more columns.
+  snapshots. <b>Line</b> shows public LINE TODAY poll counts, saved every 4 hours. Swipe the table left/right to see
+  more columns.
 </div>
 <div id="dateBar" style="margin-top:8px"></div>
 
@@ -211,6 +213,8 @@ const CATS = {
 };
 
 const INDEX_URL = "./data/index.json";
+const LINE_INDEX_URL = "./data/line/index.json";
+const LINE_POLL_URL = "https://today.line.me/th/v3/poll/";
 
 let currentMode = "daily";
 let selectedDate = null; // null = today (live)
@@ -483,6 +487,127 @@ function renderDateBar(index, today) {
   });
 }
 
+function renderLineDateBar(dates) {
+  const bar = document.getElementById("dateBar");
+
+  bar.innerHTML = dates.map(date =>
+    `<button data-date="${esc(date)}" class="${selectedDate === date ? "active" : ""}">${esc(date)}</button>`
+  ).join(" ");
+
+  bar.querySelectorAll("button").forEach(btn => {
+    btn.onclick = () => {
+      selectedDate = btn.dataset.date;
+      load();
+    };
+  });
+}
+
+function renderLinePoll(pollId, snapshots) {
+  const pollIn = snap => snap.data.polls.find(p => p.pageId === pollId);
+  const latest = pollIn(snapshots[snapshots.length - 1]);
+  if (!latest) return "";
+
+  const shareOf = o => o.votes != null && latest.totalVotes ? o.votes / latest.totalVotes * 100 : -1;
+  const rows = latest.options.slice().sort((a, b) => shareOf(b) - shareOf(a));
+
+  const votesOf = (snap, label) => {
+    const poll = snap && pollIn(snap);
+    const opt = poll && poll.options.find(o => o.label === label);
+    return opt ? opt.votes : null;
+  };
+
+  const header = snapshots.map(s => `
+    <th colspan="3" class="hour-group">${esc(s.label)}</th>`).join("");
+  const sub = snapshots.map(() => `
+    <th class="hour-start">%</th><th>Votes</th><th>Δ Votes</th>`).join("");
+
+  const body = rows.map((r, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td>${esc(r.label)}</td>
+      ${snapshots.map((s, k) => {
+        const poll = pollIn(s);
+        const cur = votesOf(s, r.label);
+        const prev = k > 0 ? votesOf(snapshots[k - 1], r.label) : s.prevData ? votesOf(s.prevData, r.label) : null;
+        const total = poll ? poll.totalVotes : null;
+        const pct = cur != null && total ? (cur / total * 100).toFixed(2) + "%" : "—";
+        return `
+          <td class="hour-start"><b>${pct}</b></td>
+          <td>${cur == null ? "—" : fmt(cur)}</td>
+          <td class="delta-column">${formatDelta(cur != null && prev != null ? cur - prev : null)}</td>`;
+      }).join("")}
+    </tr>`).join("");
+
+  const totals = snapshots.map((s, k) => {
+    const cur = pollIn(s)?.totalVotes ?? null;
+    const prevPoll = k > 0 ? pollIn(snapshots[k - 1]) : s.prevData ? s.prevData.polls.find(p => p.pageId === pollId) : null;
+    const prev = prevPoll ? prevPoll.totalVotes : null;
+    return `
+      <td class="hour-start"><b>100%</b></td>
+      <td><b>${cur == null ? "—" : fmt(cur)}</b></td>
+      <td class="delta-column">${formatDelta(cur != null && prev != null ? cur - prev : null)}</td>`;
+  }).join("");
+
+  return `
+    <h2><a href="${LINE_POLL_URL}${esc(pollId)}" target="_blank" rel="noopener noreferrer">${esc(latest.title)}</a>
+      <small>(${esc(pollId)})</small></h2>
+    <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th rowspan="2">#</th><th rowspan="2" class="nominee-column">Option</th>${header}</tr>
+        <tr>${sub}</tr>
+      </thead>
+      <tbody>
+        ${body}
+        <tr><td></td><td><b>Total</b></td>${totals}</tr>
+      </tbody>
+    </table>
+    </div>`;
+}
+
+async function loadLine() {
+  const out = document.getElementById("out");
+  const status = document.getElementById("status");
+
+  let files = [];
+  try {
+    files = (await getJSON(LINE_INDEX_URL)).hourlyFiles || [];
+  } catch {
+    // No LINE snapshots saved yet.
+  }
+
+  if (!files.length) {
+    document.getElementById("dateBar").innerHTML = "";
+    status.textContent = "No LINE data saved yet. It is collected hourly.";
+    out.innerHTML = "";
+    return;
+  }
+
+  files.sort();
+  const dates = [...new Set(files.map(f => f.slice(0, 10)))].sort().reverse();
+  if (!dates.includes(selectedDate)) selectedDate = dates[0];
+  renderLineDateBar(dates);
+
+  const dayFiles = files.filter(f => f.startsWith(selectedDate + "/"));
+  const prevFile = files.filter(f => f < selectedDate + "/").pop();
+
+  const snapshots = await Promise.all(dayFiles.map(async f => ({
+    label: f.slice(22, 24) + ":00",
+    data: await getJSON(`./data/line/hourly/${f}`)
+  })));
+  snapshots[0].prevData = prevFile ? await getJSON(`./data/line/hourly/${prevFile}`) : null;
+
+  const pollIds = snapshots[snapshots.length - 1].data.polls.map(p => p.pageId);
+
+  status.textContent =
+    `LINE TODAY public poll counts | China date: ${selectedDate} | ` +
+    `${snapshots.length} hourly snapshot(s)` + (prevFile ? " | first Δ vs previous snapshot" : "");
+
+  out.innerHTML = pollIds.map(id => renderLinePoll(id, snapshots)).join("");
+  document.getElementById("ts").textContent =
+    "Last snapshot: " + new Date(snapshots[snapshots.length - 1].data.fetchedAt).toLocaleString();
+}
+
 async function load() {
   const out = document.getElementById("out");
   const status = document.getElementById("status");
@@ -491,6 +616,8 @@ async function load() {
   status.textContent = "";
 
   try {
+    if (currentMode === "line") return await loadLine();
+
     const index = await getJSON(INDEX_URL);
     const chinaNow = chinaDateParts();
 
@@ -627,6 +754,9 @@ function setMode(mode) {
   document.getElementById("dailyBtn")
     .classList.toggle("active", mode === "daily");
 
+  document.getElementById("lineBtn")
+    .classList.toggle("active", mode === "line");
+
   load();
 }
 
@@ -635,6 +765,9 @@ document.getElementById("hourlyBtn").onclick =
 
 document.getElementById("dailyBtn").onclick =
   () => setMode("daily");
+
+document.getElementById("lineBtn").onclick =
+  () => setMode("line");
 
 document.getElementById("refresh").onclick = load;
 

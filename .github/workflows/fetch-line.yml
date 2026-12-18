@@ -1,0 +1,38 @@
+name: Fetch LINE Poll Data
+
+on:
+  schedule:
+    # 4 runs per 4-hour window; fetch-line.js overwrites that window's snapshot,
+    # so a delayed or dropped run is harmless.
+    - cron: '5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-line-data
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Fetch LINE poll snapshot
+        run: node fetch-line.js
+
+      - name: Commit data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/line/
+          git commit -m "LINE poll update" || exit 0
+          git pull --rebase origin HEAD
+          git push
