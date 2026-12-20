@@ -462,14 +462,14 @@ function renderHourGroup(row, currentRows, previousRows, label, isCurrent) {
   `;
 }
 
-function renderHourlyCategory(key, liveData, snapshots, liveLabel, showLive = true) {
+function renderHourlyCategory(key, liveData, snapshots, liveLabel, showLive = true, newestFirst = false) {
   const baseData = showLive ? liveData : snapshots[snapshots.length - 1].data;
   const rows = (baseData[key] || [])
     .slice()
     .sort((a, b) => b.total - a.total);
 
   // Historical snapshots followed by current live data.
-  const groups = [
+  let groups = [
     ...snapshots.map((snapshot, i) => ({
       label: snapshot.label ?? snapshot.hour + ":00",
       data: snapshot.data,
@@ -485,6 +485,7 @@ function renderHourlyCategory(key, liveData, snapshots, liveLabel, showLive = tr
       current: true
     }] : [])
   ];
+  if (newestFirst) groups = groups.reverse();
 
   return `
     <h2>${esc(CATS[key])} <small>(${esc(key)})</small></h2>
@@ -589,16 +590,20 @@ function renderLinePoll(pollId, snapshots) {
     return opt ? opt.votes : null;
   };
 
-  const header = snapshots.map(s => `
+  // Columns are shown newest first; deltas still compare with the older snapshot.
+  const newestFirst = snapshots.slice().reverse();
+
+  const header = newestFirst.map(s => `
     <th colspan="3" class="hour-group">${esc(s.label)}</th>`).join("");
-  const sub = snapshots.map(() => `
+  const sub = newestFirst.map(() => `
     <th class="hour-start">%</th><th>Votes</th><th>Δ Votes</th>`).join("");
 
   const body = rows.map((r, i) => `
     <tr>
       <td>${i + 1}</td>
       <td>${esc(lineEnglish(r.label))}</td>
-      ${snapshots.map((s, k) => {
+      ${newestFirst.map((s, n) => {
+        const k = snapshots.length - 1 - n;
         const poll = pollIn(s);
         const cur = votesOf(s, r.label);
         const prev = k > 0 ? votesOf(snapshots[k - 1], r.label) : s.prevData ? votesOf(s.prevData, r.label) : null;
@@ -611,7 +616,8 @@ function renderLinePoll(pollId, snapshots) {
       }).join("")}
     </tr>`).join("");
 
-  const totals = snapshots.map((s, k) => {
+  const totals = newestFirst.map((s, n) => {
+    const k = snapshots.length - 1 - n;
     const cur = pollIn(s)?.totalVotes ?? null;
     const prevPoll = k > 0 ? pollIn(snapshots[k - 1]) : s.prevData ? pollIn(s.prevData) : null;
     const prev = prevPoll ? prevPoll.totalVotes : null;
@@ -896,7 +902,9 @@ async function load() {
           key,
           liveData,
           snapshots,
-          `${chinaNow.date} Live`
+          `${chinaNow.date} Live`,
+          true,
+          true
         )
       ).join("");
     }
