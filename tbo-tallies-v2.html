@@ -519,10 +519,17 @@ function renderHourGroup(row, currentRows, previousRows, label, isCurrent) {
 // First China date whose snapshots/live data come from getPublicTally. Its
 // scale and free-vote handling differ from earlier data, so deltas must not
 // be computed across this boundary.
-const NEW_API_FROM = "2026-12-21";
-const sameBasis = (a, b) => !a || !b || (a >= NEW_API_FROM) === (b >= NEW_API_FROM);
+// New API (values are percentage x 1,000) starts at this China date-hour for
+// hourly views and at its date for daily views; no delta crosses that point.
+const NEW_API_FROM = "2026-12-21-18";
+const snapKey = (date, hour) => hour ? `${date}-${hour}` : date;
+const sameBasis = (a, b) => {
+  if (!a || !b) return true;
+  const cut = NEW_API_FROM.slice(0, a.length);
+  return (a >= cut) === (b >= cut);
+};
 
-function renderHourlyCategory(key, liveData, snapshots, liveLabel, showLive = true, newestFirst = false, liveDate = null, liveDelta = true) {
+function renderHourlyCategory(key, liveData, snapshots, liveLabel, showLive = true, newestFirst = false, liveKey = null, liveDelta = true) {
   const baseData = showLive ? liveData : snapshots[snapshots.length - 1].data;
   const rows = (baseData[key] || [])
     .slice()
@@ -533,7 +540,7 @@ function renderHourlyCategory(key, liveData, snapshots, liveLabel, showLive = tr
     ...snapshots.map((snapshot, i) => ({
       label: snapshot.label ?? snapshot.hour + ":00",
       data: snapshot.data,
-      previousData: i > 0 && sameBasis(snapshot.date, snapshots[i - 1].date)
+      previousData: i > 0 && sameBasis(snapKey(snapshot.date, snapshot.hour), snapKey(snapshots[i - 1].date, snapshots[i - 1].hour))
         ? snapshots[i - 1].data
         : null,
       current: false
@@ -542,7 +549,7 @@ function renderHourlyCategory(key, liveData, snapshots, liveLabel, showLive = tr
       label: liveLabel,
       data: liveData,
       previousData: liveDelta && snapshots.length &&
-        sameBasis(liveDate, snapshots[snapshots.length - 1].date)
+        sameBasis(liveKey, snapKey(snapshots[snapshots.length - 1].date, snapshots[snapshots.length - 1].hour))
         ? snapshots[snapshots.length - 1].data
         : null,
       current: true
@@ -928,7 +935,7 @@ async function load() {
           `${chinaNow.hour}:00 Live`,
           true,
           true,
-          chinaNow.date
+          snapKey(chinaNow.date, chinaNow.hour)
         )
       ).join("");
 
