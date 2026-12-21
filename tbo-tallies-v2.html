@@ -522,7 +522,7 @@ function renderHourGroup(row, currentRows, previousRows, label, isCurrent) {
 const NEW_API_FROM = "2026-12-21";
 const sameBasis = (a, b) => !a || !b || (a >= NEW_API_FROM) === (b >= NEW_API_FROM);
 
-function renderHourlyCategory(key, liveData, snapshots, liveLabel, showLive = true, newestFirst = false, liveDate = null) {
+function renderHourlyCategory(key, liveData, snapshots, liveLabel, showLive = true, newestFirst = false, liveDate = null, liveDelta = true) {
   const baseData = showLive ? liveData : snapshots[snapshots.length - 1].data;
   const rows = (baseData[key] || [])
     .slice()
@@ -541,7 +541,7 @@ function renderHourlyCategory(key, liveData, snapshots, liveLabel, showLive = tr
     ...(showLive ? [{
       label: liveLabel,
       data: liveData,
-      previousData: snapshots.length &&
+      previousData: liveDelta && snapshots.length &&
         sameBasis(liveDate, snapshots[snapshots.length - 1].date)
         ? snapshots[snapshots.length - 1].data
         : null,
@@ -890,7 +890,7 @@ async function load() {
         `${snapshots.length} hour(s)`;
 
       out.innerHTML = Object.keys(CATS).map(key =>
-        renderHourlyCategory(key, null, snapshots, null, false)
+        renderHourlyCategory(key, null, snapshots, null, false, true)
       ).join("");
 
       document.getElementById("ts").textContent = "Archive: " + selectedDate;
@@ -927,8 +927,9 @@ async function load() {
           snapshots,
           `${chinaNow.hour}:00 Live`,
           true,
-          false,
-          chinaNow.date
+          true,
+          chinaNow.date,
+          false
         )
       ).join("");
 
