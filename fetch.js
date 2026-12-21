@@ -1,5 +1,6 @@
 
 const BASE = "https://tboawardsvote.com/api/apps/6ad5a09c25eaa1b854772417/entities";
+const FUNCTIONS_URL = "https://tboawardsvote.com/api/apps/6ad5a09c25eaa1b854772417/functions";
 
 // ============================================
 // TBO Awards - Historical Snapshot Fetcher
@@ -185,25 +186,50 @@ async function fetchJSON(url) {
   return response.json();
 }
 
-const [cands, boards] = await Promise.all([
-  fetchJSON(`${BASE}/VoteCandidate?limit=1000`),
-  fetchJSON(`${BASE}/VoteBoard`)
+// Original (legacy) API, no longer returns tallies (VoteBoard is now empty):
+// const [cands, boards] = await Promise.all([
+//   fetchJSON(`${BASE}/VoteCandidate?limit=1000`),
+//   fetchJSON(`${BASE}/VoteBoard`)
+// ]);
+//
+// if (!Array.isArray(cands)) {
+//   throw new Error("Invalid VoteCandidate response");
+// }
+//
+// if (!Array.isArray(boards) || !boards[0]) {
+//   throw new Error("Invalid VoteBoard response");
+// }
+
+// The site now serves candidates via the v2 list endpoint and public
+// tallies via the getPublicTally function. Free votes are no longer public.
+const [candPage, publicTally] = await Promise.all([
+  fetchJSON(
+    `${BASE}/VoteCandidate/v2/list?q=${encodeURIComponent('{"active":true}')}&limit=500&sort=-created_date`
+  ),
+  fetchJSON(FUNCTIONS_URL + "/getPublicTally")
 ]);
+
+const cands = candPage?.items;
 
 if (!Array.isArray(cands)) {
   throw new Error("Invalid VoteCandidate response");
 }
 
-if (!Array.isArray(boards) || !boards[0]) {
-  throw new Error("Invalid VoteBoard response");
+if (candPage.has_more) {
+  throw new Error("VoteCandidate list has more than 500 items; add paging");
+}
+
+if (!publicTally || typeof publicTally.tally !== "object") {
+  throw new Error("Invalid getPublicTally response");
 }
 
 // --------------------------------------------
 // 3. Build snapshot data
 // --------------------------------------------
 
-const t = boards[0].tallies || {};
-const f = boards[0].free_tallies || {};
+// const t = boards[0].tallies || {};
+// const f = boards[0].free_tallies || {};
+const t = publicTally.tally || {};
 
 const byCat = {};
 
@@ -211,7 +237,8 @@ for (const c of cands) {
   if (!CATS[c.category]) continue;
 
   const tally = Number(t[c.id] || 0);
-  const free = Number(f[c.id] || 0);
+  // const free = Number(f[c.id] || 0);
+  const free = 0;
 
   const name = [
     c.work_name_en || c.work_name,

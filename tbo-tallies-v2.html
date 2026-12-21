@@ -203,6 +203,7 @@
 
 <script>
 const BASE = "https://tboawardsvote.com/api/apps/6ad5a09c25eaa1b854772417/entities";
+const FUNCTIONS_URL = "https://tboawardsvote.com/api/apps/6ad5a09c25eaa1b854772417/functions";
 
 const CATS = {
   "voting.movie.2": "Actress of the Year (Movies)",
@@ -358,6 +359,7 @@ async function getJSON(url, retries = 1) {
   }
 }
 
+/* Original (legacy) API, no longer returns tallies (VoteBoard is now empty):
 async function getLiveData() {
   const [cands, boards] = await Promise.all([
     fetch(`${BASE}/VoteCandidate?limit=1000`, {
@@ -388,6 +390,58 @@ async function getLiveData() {
 
     const tally = Number(t[c.id] || 0);
     const free = Number(f[c.id] || 0);
+
+    const name = [
+      c.work_name_en || c.work_name,
+      c.person_name_en || c.person_name
+    ].filter(Boolean).join(" - ");
+
+    (byCat[c.category] ||= []).push({
+      id: c.id,
+      name,
+      tally,
+      free,
+      total: tally + free
+    });
+  }
+
+  return byCat;
+}
+*/
+
+async function getLiveData() {
+  // Candidates come from the v2 list endpoint and tallies from the public
+  // getPublicTally function; free votes are no longer public (always 0).
+  const [candPage, publicTally] = await Promise.all([
+    fetch(`${BASE}/VoteCandidate/v2/list?q=${encodeURIComponent('{"active":true}')}&limit=500&sort=-created_date`, {
+      cache: "no-store"
+    }).then(async r => {
+      if (!r.ok) throw new Error(`VoteCandidate API: ${r.status}`);
+      return parseJSON(r, "VoteCandidate API");
+    }),
+
+    fetch(`${FUNCTIONS_URL}/getPublicTally`, {
+      cache: "no-store"
+    }).then(async r => {
+      if (!r.ok) throw new Error(`getPublicTally API: ${r.status}`);
+      return parseJSON(r, "getPublicTally API");
+    })
+  ]);
+
+  const cands = candPage && candPage.items;
+
+  if (!Array.isArray(cands) || !publicTally || typeof publicTally.tally !== "object") {
+    throw new Error("Invalid API response");
+  }
+
+  const t = publicTally.tally || {};
+  const byCat = {};
+
+  for (const c of cands) {
+    if (!CATS[c.category]) continue;
+
+    const tally = Number(t[c.id] || 0);
+    const free = 0;
 
     const name = [
       c.work_name_en || c.work_name,
@@ -462,7 +516,13 @@ function renderHourGroup(row, currentRows, previousRows, label, isCurrent) {
   `;
 }
 
-function renderHourlyCategory(key, liveData, snapshots, liveLabel, showLive = true, newestFirst = false) {
+// First China date whose snapshots/live data come from getPublicTally. Its
+// scale and free-vote handling differ from earlier data, so deltas must not
+// be computed across this boundary.
+const NEW_API_FROM = "2026-12-21";
+const sameBasis = (a, b) => !a || !b || (a >= NEW_API_FROM) === (b >= NEW_API_FROM);
+
+function renderHourlyCategory(key, liveData, snapshots, liveLabel, showLive = true, newestFirst = false, liveDate = null) {
   const baseData = showLive ? liveData : snapshots[snapshots.length - 1].data;
   const rows = (baseData[key] || [])
     .slice()
@@ -473,13 +533,16 @@ function renderHourlyCategory(key, liveData, snapshots, liveLabel, showLive = tr
     ...snapshots.map((snapshot, i) => ({
       label: snapshot.label ?? snapshot.hour + ":00",
       data: snapshot.data,
-      previousData: i > 0 ? snapshots[i - 1].data : null,
+      previousData: i > 0 && sameBasis(snapshot.date, snapshots[i - 1].date)
+        ? snapshots[i - 1].data
+        : null,
       current: false
     })),
     ...(showLive ? [{
       label: liveLabel,
       data: liveData,
-      previousData: snapshots.length
+      previousData: snapshots.length &&
+        sameBasis(liveDate, snapshots[snapshots.length - 1].date)
         ? snapshots[snapshots.length - 1].data
         : null,
       current: true
@@ -804,6 +867,7 @@ async function load() {
         try {
           return {
             hour,
+            date: selectedDate,
             data: await getJSON(
               `./data/hourly/${selectedDate}/${selectedDate}-${hour}.json`
             )
@@ -847,6 +911,7 @@ async function load() {
       const snapshots = await Promise.all(
         files.map(async filename => ({
           hour: filename.slice(11, 13),
+          date: chinaNow.date,
           data: await getJSON(`./data/hourly/${filename}`)
         }))
       );
@@ -860,7 +925,10 @@ async function load() {
           key,
           liveData,
           snapshots,
-          `${chinaNow.hour}:00 Live`
+          `${chinaNow.hour}:00 Live`,
+          true,
+          false,
+          chinaNow.date
         )
       ).join("");
 
@@ -879,6 +947,7 @@ async function load() {
           try {
             return {
               label: `${date} ${hour}:00`,
+              date,
               data: await getJSON(
                 `./data/hourly/${date}/${date}-${hour}.json`
               )
@@ -904,7 +973,8 @@ async function load() {
           snapshots,
           `${chinaNow.date} Live`,
           true,
-          true
+          true,
+          chinaNow.date
         )
       ).join("");
     }
