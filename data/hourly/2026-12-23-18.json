@@ -1,0 +1,466 @@
+{
+  "voting.series.8": [
+    {
+      "id": "6b13a895ae130e8308c8415e",
+      "name": "Fool in Love",
+      "tally": 10064,
+      "free": 0,
+      "total": 10064
+    },
+    {
+      "id": "6b13a895ae130e8308c8415f",
+      "name": "Duang with You",
+      "tally": 4480,
+      "free": 0,
+      "total": 4480
+    },
+    {
+      "id": "6b13a895ae130e8308c84160",
+      "name": "The Water",
+      "tally": 11700,
+      "free": 0,
+      "total": 11700
+    },
+    {
+      "id": "6b13a895ae130e8308c84161",
+      "name": "Khom Khlang",
+      "tally": 952,
+      "free": 0,
+      "total": 952
+    },
+    {
+      "id": "6b13a895ae130e8308c84162",
+      "name": "In Love Forever",
+      "tally": 304,
+      "free": 0,
+      "total": 304
+    },
+    {
+      "id": "6b13a895ae130e8308c8415d",
+      "name": "Mr. Fanboy",
+      "tally": 7610,
+      "free": 0,
+      "total": 7610
+    },
+    {
+      "id": "6b13a895ae130e8308c8415c",
+      "name": "Nour",
+      "tally": 2092,
+      "free": 0,
+      "total": 2092
+    },
+    {
+      "id": "6b13a895ae130e8308c8415b",
+      "name": "PLS Love",
+      "tally": 62799,
+      "free": 0,
+      "total": 62799
+    }
+  ],
+  "voting.series.9": [
+    {
+      "id": "6b13a895ae130e8308c84163",
+      "name": "Charlotte Austin",
+      "tally": 21988,
+      "free": 0,
+      "total": 21988
+    },
+    {
+      "id": "6b13a895ae130e8308c84164",
+      "name": "Mew - Natcha Techamongkalapiwat",
+      "tally": 39312,
+      "free": 0,
+      "total": 39312
+    },
+    {
+      "id": "6b13a895ae130e8308c84165",
+      "name": "Save - Worapong Waloh",
+      "tally": 798,
+      "free": 0,
+      "total": 798
+    },
+    {
+      "id": "6b13a895ae130e8308c84166",
+      "name": "Lina - Lalina Schuett",
+      "tally": 7172,
+      "free": 0,
+      "total": 7172
+    },
+    {
+      "id": "6b13a895ae130e8308c84169",
+      "name": "Auau - Thanapoom Sethasitthikul",
+      "tally": 5839,
+      "free": 0,
+      "total": 5839
+    },
+    {
+      "id": "6b13a895ae130e8308c84167",
+      "name": "Tee - Bunyakiet Wongsajam",
+      "tally": 182,
+      "free": 0,
+      "total": 182
+    },
+    {
+      "id": "6b13a895ae130e8308c84168",
+      "name": "James - Supamongkon Wongwisut",
+      "tally": 391,
+      "free": 0,
+      "total": 391
+    },
+    {
+      "id": "6b13a895ae130e8308c8416a",
+      "name": "Bank - Artit Tangwiboonpanit",
+      "tally": 24318,
+      "free": 0,
+      "total": 24318
+    }
+  ],
+  "voting.series.4": [
+    {
+      "id": "6b13a895ae130e8308c84152",
+      "name": "Tee Bunyakiet / Heng Tatpong",
+      "tally": 274,
+      "free": 0,
+      "total": 274
+    },
+    {
+      "id": "6b13a895ae130e8308c84151",
+      "name": "Engfa Waraha / Charlotte Austin",
+      "tally": 8831,
+      "free": 0,
+      "total": 8831
+    },
+    {
+      "id": "6b13a895ae130e8308c8414f",
+      "name": "Lina Lalina / Mew Natcha",
+      "tally": 59494,
+      "free": 0,
+      "total": 59494
+    },
+    {
+      "id": "6b13a895ae130e8308c84150",
+      "name": "Bank Artit / Copter Nuntapong",
+      "tally": 9583,
+      "free": 0,
+      "total": 9583
+    },
+    {
+      "id": "6b13a895a62e28ee11499d06",
+      "name": "Teetee Wanpichit / Por Supakarn",
+      "tally": 3942,
+      "free": 0,
+      "total": 3942
+    },
+    {
+      "id": "6b13a895a62e28ee11499d05",
+      "name": "Bint Sireethorn / Puinune Warangsiri",
+      "tally": 1095,
+      "free": 0,
+      "total": 1095
+    },
+    {
+      "id": "6b13a895a62e28ee11499d04",
+      "name": "Auau Thanapoom / Save Worapong",
+      "tally": 6324,
+      "free": 0,
+      "total": 6324
+    },
+    {
+      "id": "6b13a895a62e28ee11499d03",
+      "name": "Yin Anan / War Wanarat",
+      "tally": 10457,
+      "free": 0,
+      "total": 10457
+    }
+  ],
+  "voting.series.3": [
+    {
+      "id": "6b13a895a62e28ee11499cef",
+      "name": "The Fire",
+      "tally": 493,
+      "free": 0,
+      "total": 493
+    },
+    {
+      "id": "6b13a895a62e28ee11499cee",
+      "name": "In Love Forever",
+      "tally": 270,
+      "free": 0,
+      "total": 270
+    },
+    {
+      "id": "6b13a895a62e28ee11499ced",
+      "name": "PLS Love",
+      "tally": 52198,
+      "free": 0,
+      "total": 52198
+    },
+    {
+      "id": "6b13a895a62e28ee11499cec",
+      "name": "The Water",
+      "tally": 6753,
+      "free": 0,
+      "total": 6753
+    },
+    {
+      "id": "6b13a895a62e28ee11499ceb",
+      "name": "Khom Khlang",
+      "tally": 1786,
+      "free": 0,
+      "total": 1786
+    },
+    {
+      "id": "6b13a895a62e28ee11499cf1",
+      "name": "Fulfill",
+      "tally": 35320,
+      "free": 0,
+      "total": 35320
+    },
+    {
+      "id": "6b13a895a62e28ee11499cf0",
+      "name": "Hometown Romance",
+      "tally": 1137,
+      "free": 0,
+      "total": 1137
+    },
+    {
+      "id": "6b13a895a62e28ee11499cf2",
+      "name": "Broken of love",
+      "tally": 2042,
+      "free": 0,
+      "total": 2042
+    }
+  ],
+  "voting.series.6": [
+    {
+      "id": "6b13a895a62e28ee11499d02",
+      "name": "Earnearn - Fatima Dechawaleekul",
+      "tally": 195,
+      "free": 0,
+      "total": 195
+    },
+    {
+      "id": "6b13a895a62e28ee11499d01",
+      "name": "Orm Kornnaphat Sethratanapong",
+      "tally": 539,
+      "free": 0,
+      "total": 539
+    },
+    {
+      "id": "6b13a895a62e28ee11499d00",
+      "name": "Bint - Sireethorn Leearamwat",
+      "tally": 1195,
+      "free": 0,
+      "total": 1195
+    },
+    {
+      "id": "6b13a895a62e28ee11499cff",
+      "name": "Puinune - Warangsiri Thanajarasworapat",
+      "tally": 752,
+      "free": 0,
+      "total": 752
+    },
+    {
+      "id": "6b13a895a62e28ee11499cfe",
+      "name": "Engfa Waraha",
+      "tally": 36947,
+      "free": 0,
+      "total": 36947
+    },
+    {
+      "id": "6b13a895a62e28ee11499cfd",
+      "name": "Lina - Lalina Schuett",
+      "tally": 31979,
+      "free": 0,
+      "total": 31979
+    },
+    {
+      "id": "6b13a895a62e28ee11499cfc",
+      "name": "Lingling - Sirilak Kwong",
+      "tally": 434,
+      "free": 0,
+      "total": 434
+    },
+    {
+      "id": "6b13a895a62e28ee11499cfb",
+      "name": "Charlotte Austin",
+      "tally": 27958,
+      "free": 0,
+      "total": 27958
+    }
+  ],
+  "voting.movie.2": [
+    {
+      "id": "6b13a895a62e28ee11499cb7",
+      "name": "Our House - Saranrat Phueakpipat",
+      "tally": 97,
+      "free": 0,
+      "total": 97
+    },
+    {
+      "id": "6b13a895a62e28ee11499cb8",
+      "name": "Possessed - Eisaya Hosuwan",
+      "tally": 13912,
+      "free": 0,
+      "total": 13912
+    },
+    {
+      "id": "6b13a895a62e28ee11499cb9",
+      "name": "Elae Airy in Busan - Atcharee Srisuk",
+      "tally": 282,
+      "free": 0,
+      "total": 282
+    },
+    {
+      "id": "6b13a895a62e28ee11499cba",
+      "name": "Haunted Universities 4 - Jorin Khumpiraphan",
+      "tally": 270,
+      "free": 0,
+      "total": 270
+    },
+    {
+      "id": "6b13a895a62e28ee11499cb6",
+      "name": "TAME - Pimmada Jaisakserm",
+      "tally": 284,
+      "free": 0,
+      "total": 284
+    },
+    {
+      "id": "6b13a895a62e28ee11499cb5",
+      "name": "The Stain - Engfa Waraha",
+      "tally": 45050,
+      "free": 0,
+      "total": 45050
+    },
+    {
+      "id": "6b13a895a62e28ee11499cb4",
+      "name": "Henry's First Dates - Nicha Yontararak",
+      "tally": 393,
+      "free": 0,
+      "total": 393
+    },
+    {
+      "id": "6b13a895a62e28ee11499cb3",
+      "name": "Her in frame - Lalina Schuett",
+      "tally": 39713,
+      "free": 0,
+      "total": 39713
+    }
+  ],
+  "voting.movie.0": [
+    {
+      "id": "6b13a895a62e28ee11499caa",
+      "name": "In the Name of Love",
+      "tally": 248,
+      "free": 0,
+      "total": 248
+    },
+    {
+      "id": "6b13a895a62e28ee11499ca9",
+      "name": "Our House",
+      "tally": 249,
+      "free": 0,
+      "total": 249
+    },
+    {
+      "id": "6b13a895a62e28ee11499ca8",
+      "name": "Possessed",
+      "tally": 22995,
+      "free": 0,
+      "total": 22995
+    },
+    {
+      "id": "6b13a895a62e28ee11499ca7",
+      "name": "The Stain",
+      "tally": 5953,
+      "free": 0,
+      "total": 5953
+    },
+    {
+      "id": "6b13a895a62e28ee11499ca6",
+      "name": "TAME",
+      "tally": 269,
+      "free": 0,
+      "total": 269
+    },
+    {
+      "id": "6b13a895a62e28ee11499ca5",
+      "name": "Her in frame",
+      "tally": 60128,
+      "free": 0,
+      "total": 60128
+    },
+    {
+      "id": "6b13a895a62e28ee11499ca4",
+      "name": "Henry's First Dates",
+      "tally": 362,
+      "free": 0,
+      "total": 362
+    },
+    {
+      "id": "6b13a895a62e28ee11499ca3",
+      "name": "Inherit",
+      "tally": 9796,
+      "free": 0,
+      "total": 9796
+    }
+  ],
+  "voting.movie.6": [
+    {
+      "id": "6b13a895a62e28ee11499cd2",
+      "name": "The Confession",
+      "tally": 51,
+      "free": 0,
+      "total": 51
+    },
+    {
+      "id": "6b13a895a62e28ee11499cd1",
+      "name": "Our House",
+      "tally": 58,
+      "free": 0,
+      "total": 58
+    },
+    {
+      "id": "6b13a895a62e28ee11499ccf",
+      "name": "Inherit",
+      "tally": 15021,
+      "free": 0,
+      "total": 15021
+    },
+    {
+      "id": "6b13a895a62e28ee11499ccb",
+      "name": "The Stain",
+      "tally": 7607,
+      "free": 0,
+      "total": 7607
+    },
+    {
+      "id": "6b13a895a62e28ee11499ccc",
+      "name": "Her in frame",
+      "tally": 76610,
+      "free": 0,
+      "total": 76610
+    },
+    {
+      "id": "6b13a895a62e28ee11499ccd",
+      "name": "Henry's First Dates",
+      "tally": 327,
+      "free": 0,
+      "total": 327
+    },
+    {
+      "id": "6b13a895a62e28ee11499cce",
+      "name": "TAME",
+      "tally": 251,
+      "free": 0,
+      "total": 251
+    },
+    {
+      "id": "6b13a895a62e28ee11499cd0",
+      "name": "Death Whisperer: Saming the Werebeast",
+      "tally": 77,
+      "free": 0,
+      "total": 77
+    }
+  ]
+}
