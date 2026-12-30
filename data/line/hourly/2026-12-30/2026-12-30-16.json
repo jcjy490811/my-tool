@@ -1,5 +1,5 @@
 {
- "fetchedAt": "2026-12-30T10:45:19.856Z",
+ "fetchedAt": "2026-12-30T11:40:20.001Z",
  "chinaDate": "2026-12-30",
  "chinaHour": "16",
  "polls": [
@@ -7,40 +7,40 @@
    "pageId": "vXJNj83",
    "id": 292910492,
    "title": "โหวตซีรีส์ไทยแห่งปี (GL) (Thai Series of the Year - GL)",
-   "totalVotes": 206375,
-   "dataTimeUnix": 1798627459232,
+   "totalVotes": 206728,
+   "dataTimeUnix": 1798630811505,
    "options": [
     {
      "label": "ข่มขลัง (Khom Khlang)",
-     "votes": 10588
+     "votes": 10592
     },
     {
      "label": "นทีร้อยเล่ห์ (The Water)",
-     "votes": 26293
+     "votes": 26323
     },
     {
      "label": "รักได้ไหม (PLS Love)",
-     "votes": 77901
+     "votes": 78089
     },
     {
      "label": "วาดฝันวันวิวาห์ (In Love Forever)",
-     "votes": 76077
+     "votes": 76188
     },
     {
      "label": "โซ่รักอัคนี (The Fire)",
-     "votes": 1316
+     "votes": 1317
     },
     {
      "label": "คุณแฟนบ้านนอก (Hometown Romance)",
-     "votes": 3019
+     "votes": 3024
     },
     {
      "label": "รักเติมเต็ม (Fulfill)",
-     "votes": 8474
+     "votes": 8485
     },
     {
      "label": "หัวใจช้ำรัก (Broken of love)",
-     "votes": 2707
+     "votes": 2710
     }
    ]
   },
@@ -48,40 +48,40 @@
    "pageId": "MLGrk00",
    "id": 292911307,
    "title": "โหวตนักแสดงหญิง ประเภทซีรีส์แห่งปี (Actress in a Series of the Year)",
-   "totalVotes": 247464,
-   "dataTimeUnix": 1798627459233,
+   "totalVotes": 247950,
+   "dataTimeUnix": 1798630811509,
    "options": [
     {
      "label": "ชาล็อต ออสติน",
-     "votes": 80286
+     "votes": 80477
     },
     {
      "label": "หลิงหลิง - ศิริลักษณ์ คอง",
-     "votes": 47160
+     "votes": 47229
     },
     {
      "label": "ลีน่า - ลลินา ชูเอ็ทท์",
-     "votes": 66528
+     "votes": 66701
     },
     {
      "label": "อิงฟ้า วราหะ",
-     "votes": 9505
+     "votes": 9520
     },
     {
      "label": "ปุยนุ่น - วรางค์ศิริ ธนจรัสวรภัทร์",
-     "votes": 2614
+     "votes": 2615
     },
     {
      "label": "บิ๊นท์ - สิรีธร ลีห์อร่ามวัฒน์",
-     "votes": 16046
+     "votes": 16058
     },
     {
      "label": "ออม กรณ์นภัส เศรษฐรัตนพงศ์",
-     "votes": 23862
+     "votes": 23884
     },
     {
      "label": "เอินเอิน - ฟาติมา เดชะวลีกุล",
-     "votes": 1463
+     "votes": 1466
     }
    ]
   },
@@ -89,40 +89,40 @@
    "pageId": "MLGrkM3",
    "id": 292911495,
    "title": "โหวตคู่นักแสดงแห่งปี  (Couple of the Year - Best Couple)",
-   "totalVotes": 217163,
-   "dataTimeUnix": 1798627459234,
+   "totalVotes": 217599,
+   "dataTimeUnix": 1798630811507,
    "options": [
     {
      "label": "\"หยิ่น - อานันท์ ว่อง  วอร์ - วนรัตน์ รัศมีรัตน์\"",
-     "votes": 51728
+     "votes": 51883
     },
     {
      "label": "\"อู่อู๋ - ธนภูมิ เศรษฐสิทธิกุล เซฟ - วรพงษ์ วาเลาะ\"",
-     "votes": 12784
+     "votes": 12799
     },
     {
      "label": "\"บิ๊นท์ - สิรีธร ลีห์อร่ามวัฒน์ ปุยนุ่น - วรางค์ศิริ ธนจรัสวรภัทร์\"",
-     "votes": 9446
+     "votes": 9452
     },
     {
      "label": "\"ตี๋ตี๋ - วันพิชิต นิมิตภาคภูมิ  ป๋อ - ศุภการ จิรโชติกุล\"",
-     "votes": 8300
+     "votes": 8303
     },
     {
      "label": "\"ลีน่า - ลลินา ชูเอ็ทท์ หมิว - ณัชชา เตชะมงคลาภิวัฒน์\"",
-     "votes": 66408
+     "votes": 66520
     },
     {
      "label": "\"แบงค์ - อาทิตย์ ตั้งวิบูลย์พาณิชย์ คอปเตอร์ - นันทพงศ์ วงศ์สกุลยง\"",
-     "votes": 36404
+     "votes": 36518
     },
     {
      "label": "\"อิงฟ้า วราหะ ชาร์ล็อต ออสติน\"",
-     "votes": 31374
+     "votes": 31404
     },
     {
      "label": "\"ตี๋ - บุญยเกียรติ วงค์ษาแจ่ม เฮง - ทัตพงศ์ โรจน์แสงเรือง\"",
-     "votes": 719
+     "votes": 720
     }
    ]
   },
@@ -130,28 +130,28 @@
    "pageId": "YarVNYB",
    "id": 292912009,
    "title": "โหวต Outstanding Rising Star Award",
-   "totalVotes": 200899,
-   "dataTimeUnix": 1798627459234,
+   "totalVotes": 201340,
+   "dataTimeUnix": 1798630811509,
    "options": [
     {
      "label": "ชาล็อต ออสติน",
-     "votes": 83946
+     "votes": 84139
     },
     {
      "label": "หมิว - ณัชชา เตชะมงคลาภิวัฒน์",
-     "votes": 65975
+     "votes": 66088
     },
     {
      "label": "เซฟ - วรพงษ์ วาเลาะ",
-     "votes": 1543
+     "votes": 1547
     },
     {
      "label": "ลีน่า - ลลินา ชูเอ็ทท์",
-     "votes": 5106
+     "votes": 5107
     },
     {
      "label": "ตี๋ - บุญยเกียรติ วงค์ษาแจ่ม",
-     "votes": 631
+     "votes": 634
     },
     {
      "label": "เจมส์ - ศุภมงคล วงศ์วิสุทธิ์",
@@ -159,11 +159,11 @@
     },
     {
      "label": "อู่อู๋ - ธนภูมิ เศรษฐสิทธิกุล",
-     "votes": 11379
+     "votes": 11393
     },
     {
      "label": "แบงค์ - อาทิตย์ ตั้งวิบูลย์พาณิชย์",
-     "votes": 31565
+     "votes": 31678
     }
    ]
   },
@@ -171,12 +171,12 @@
    "pageId": "vXJY8W3",
    "id": 292841192,
    "title": "โหวตภาพยนตร์ไทยแห่งปี",
-   "totalVotes": 71792,
-   "dataTimeUnix": 1798627459233,
+   "totalVotes": 71907,
+   "dataTimeUnix": 1798630811507,
    "options": [
     {
      "label": "คุณยายวรนาฏ (Inherit)",
-     "votes": 3750
+     "votes": 3751
     },
     {
      "label": "จีบซ้ำซ้ำ เฮนรี่จำไม่ได้ (Henry's First Dates)",
@@ -184,19 +184,19 @@
     },
     {
      "label": "เธอในภาพนั้น (Her in Frame)",
-     "votes": 51173
+     "votes": 51263
     },
     {
      "label": "TAME เลี้ยงไม่เชื่อง",
-     "votes": 644
+     "votes": 645
     },
     {
      "label": "ราคี (The Stain)",
-     "votes": 9374
+     "votes": 9391
     },
     {
      "label": "ผีเข้า (Possessed)",
-     "votes": 5633
+     "votes": 5639
     },
     {
      "label": "ข้างบ้าน (Our House)",
@@ -212,12 +212,12 @@
    "pageId": "mWvQ1Ee",
    "id": 292900161,
    "title": "โหวตนักแสดงนำหญิง ประเภท ภาพยนตร์แห่งปี",
-   "totalVotes": 90740,
-   "dataTimeUnix": 1798627459232,
+   "totalVotes": 90941,
+   "dataTimeUnix": 1798630811507,
    "options": [
     {
      "label": "ลลินา ชูเอ็ทท์ - Her in frame เธอในภาพนั้น",
-     "votes": 62487
+     "votes": 62653
     },
     {
      "label": "ณิชา ยนตรรักษ์ - จีบซ้ำซ้ำ เฮนรี่จำไม่ได้",
@@ -225,11 +225,11 @@
     },
     {
      "label": "อิงฟ้า วราหะ - ราคี (The Stain)",
-     "votes": 15864
+     "votes": 15889
     },
     {
      "label": "พิมพ์มาดา ใจสักเสริญ - TAME เลี้ยงไม่เชื่อง",
-     "votes": 755
+     "votes": 756
     },
     {
      "label": "ศรัณย์รัชต์ เผือกพิพัฒน์ - ข้างบ้าน (Our House)",
@@ -237,11 +237,11 @@
     },
     {
      "label": "อิษยา ฮอสุวรรณ - ผีเข้า",
-     "votes": 8092
+     "votes": 8100
     },
     {
      "label": "อัจฉรีย์ ศรีสุข - อีแหล่ แอรี่ เกาหลี โอปป้า",
-     "votes": 721
+     "votes": 722
     },
     {
      "label": "โจริญ คัมภีรพันธุ์ - เทอม 4",
@@ -253,40 +253,40 @@
    "pageId": "0M23E0z",
    "id": 292911734,
    "title": "โหวต Outstanding Thai Series on the Global Stage",
-   "totalVotes": 231221,
-   "dataTimeUnix": 1798627459233,
+   "totalVotes": 231607,
+   "dataTimeUnix": 1798630811508,
    "options": [
     {
      "label": "รักได้ไหม (PLS Love)",
-     "votes": 67830
+     "votes": 67954
     },
     {
      "label": "นูร์ (Nour)",
-     "votes": 780
+     "votes": 782
     },
     {
      "label": "รักสุดใจนายแฟนบอย (Mr. Fanboy)",
-     "votes": 2213
+     "votes": 2216
     },
     {
      "label": "คนโง่รักเข(ล)า (Fool in Love)",
-     "votes": 29636
+     "votes": 29756
     },
     {
      "label": "ด้วงกับเธอ (Duang with You)",
-     "votes": 7622
+     "votes": 7625
     },
     {
      "label": "นทีร้อยเล่ห์ (The Water)",
-     "votes": 34857
+     "votes": 34896
     },
     {
      "label": "ข่มขลัง (Khom Khlang)",
-     "votes": 9473
+     "votes": 9478
     },
     {
      "label": "วาดฝันวันวิวาห์ (In Love Forever)",
-     "votes": 78810
+     "votes": 78900
     }
    ]
   }
