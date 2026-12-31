@@ -1008,6 +1008,8 @@ function renderTotalCategory(catKey, pollId, siteRows, poll, webLiveRows, siteLa
     return { ...r, sitePct, linePct, final: 0.5 * (r.webPct || 0) + 0.5 * (linePct || 0) };
   }).sort((a, b) => b.final - a.final);
 
+  const webPctSum = list.reduce((s, r) => s + (r.webPct || 0), 0);
+
   return `
     <h2>${esc(LINE_TITLES[pollId] || CATS[catKey])} <small>(${esc(catKey)} + Line ${esc(pollId)})</small></h2>
     <div class="table-wrap">
@@ -1039,7 +1041,7 @@ function renderTotalCategory(catKey, pollId, siteRows, poll, webLiveRows, siteLa
         <tr>
           <td></td><td><b>Total</b></td>
           <td class="hour-start"><b>${fmt(siteSum)}</b></td><td>100.00%</td>
-          <td class="hour-start"></td>
+          <td class="hour-start"><b>${pct2(webPctSum)}</b></td>
           <td class="hour-start"><b>${fmt(lineSum)}</b></td><td>100.00%</td>
           <td class="hour-start"><b>100.00%</b></td>
         </tr>
