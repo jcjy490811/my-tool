@@ -832,7 +832,7 @@ async function getLiveDataOrSnapshot() {
     const files = (index.hourlyFiles || []).slice().sort();
     if (!files.length) throw e;
     const name = files[files.length - 1];
-    liveFallback = { label: `${name.slice(0, 10)} ${name.slice(11, 13)}:00 Snapshot`, error: e.message };
+    liveFallback = { date: name.slice(0, 10), label: `${name.slice(0, 10)} ${name.slice(11, 13)}:00 Snapshot`, error: e.message };
     return await getJSON(`./data/hourly/${name}`);
   }
 }
@@ -928,6 +928,32 @@ async function load() {
     }
 
     const liveData = await getLiveDataOrSnapshot();
+
+    if (currentMode === "hourly" && liveFallback) {
+      // Live API is down: show every saved hourly snapshot of the latest day.
+      const date = liveFallback.date;
+      const results = await Promise.all(Array.from({ length: 24 }, async (_, h) => {
+        const hour = String(h).padStart(2, "0");
+        const file = `${date}-${hour}.json`;
+        for (const url of [`./data/hourly/${file}`, `./data/hourly/${date}/${file}`]) {
+          try {
+            return { hour, date, data: await getJSON(url) };
+          } catch {
+            // Not in this location; try the archive folder.
+          }
+        }
+        return null;
+      }));
+      const snapshots = results.filter(Boolean);
+
+      status.textContent =
+        `Live API unavailable, showing saved snapshots | China date: ${date} | ${snapshots.length} hour(s)`;
+      out.innerHTML = Object.keys(CATS).map(key =>
+        renderHourlyCategory(key, null, snapshots, null, false, true)
+      ).join("");
+      document.getElementById("ts").textContent = "Snapshot: " + new Date().toLocaleString();
+      return;
+    }
 
     if (currentMode === "hourly") {
       const files = (index.hourlyFiles || [])
