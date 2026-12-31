@@ -979,7 +979,7 @@ const pct2 = n => n == null ? "—" : n.toFixed(2) + "%";
 // permanently blocked) - kept for record only, no longer part of Final.
 // webLiveRows: latest thaiboxofficeawards.com share snapshot ({id,name,share}),
 // percentage-only - this is the "live" website figure used in Final.
-// siteLabel: human-readable date/time of the record snapshot, shown in its header.
+// siteLabel: China date (YYYY-MM-DD) of the record snapshot, shown in its header.
 function renderTotalCategory(catKey, pollId, siteRows, poll, webLiveRows, siteLabel) {
   const siteSum = siteRows.reduce((s, r) => s + r.total, 0);
   const lineSum = poll ? poll.totalVotes || poll.options.reduce((s, o) => s + (o.votes || 0), 0) : 0;
@@ -1016,7 +1016,7 @@ function renderTotalCategory(catKey, pollId, siteRows, poll, webLiveRows, siteLa
         <tr>
           <th>#</th>
           <th class="nominee-column">Nominee</th>
-          <th class="hour-start">Website snapshot (votes / total)<br><small>record only; ${esc(siteLabel || "—")}</small></th>
+          <th class="hour-start">Website snapshot (votes / total) - ${esc(siteLabel || "—")} snapshot</th>
           <th>Website snapshot %</th>
           <th class="hour-start">Website live %</th>
           <th class="hour-start">Line (votes / total)</th>
@@ -1110,7 +1110,7 @@ async function loadTotal() {
       liveData[catKey] || [],
       lineSnap ? lineSnap.polls.find(p => p.pageId === pollId) : null,
       webSnap ? webSnap.data[catKey] || [] : [],
-      liveFallback ? liveFallback.label : null
+      liveFallback ? liveFallback.date : null
     )
   ).join("");
 
