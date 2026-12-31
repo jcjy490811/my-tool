@@ -184,9 +184,9 @@
 <h1>TBO Awards tallies <small id="ts"></small></h1>
 
 <div>
-  <button id="totalBtn">Total</button>
+  <button id="totalBtn" class="active">Total</button>
   <button id="lineBtn">Line</button>
-  <button id="dailyBtn" class="active">Website Daily</button>
+  <button id="dailyBtn">Website Daily</button>
   <button id="hourlyBtn">Website Hourly</button>
   <button id="refresh">Refresh</button>
 </div>
@@ -291,7 +291,7 @@ function lineEnglish(label) {
   return m ? m[1].trim() : key;
 }
 
-let currentMode = "daily";
+let currentMode = "total";
 let selectedDate = null; // null = today (live)
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({
