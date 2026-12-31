@@ -2,12 +2,16 @@ name: Fetch Website Share Data
 
 on:
   schedule:
-    # Every 2 hours, 3 triggers each: GitHub's scheduler can delay or drop runs,
-    # and all three land in the same China-hour file, which fetch-website.js
-    # overwrites, so the extra runs are safe.
-    - cron: '10 */2 * * *'
-    - cron: '30 */2 * * *'
-    - cron: '50 */2 * * *'
+    # Every hour, 3 retry triggers each: GitHub's scheduler can delay or drop
+    # runs, and all three land in the same China-hour file, which
+    # fetch-website.js overwrites, so the extra runs are just retries, not
+    # extra saved history. Offbeat minutes (:07/:23/:41, not round numbers
+    # like :00/:10/:30) reduce queueing delay, since GitHub documents that
+    # scheduled-workflow load is highest at common/round minutes across all
+    # of GitHub, especially the top of the hour.
+    - cron: '7 * * * *'
+    - cron: '23 * * * *'
+    - cron: '41 * * * *'
 
     # Additional: every 30 minutes from 22:00 to 23:30 China time
     - cron: '5,35 14,15 * * *'
