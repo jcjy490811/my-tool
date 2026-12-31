@@ -240,9 +240,8 @@ const LINE_INDEX_URL = "./data/line/index.json";
 // fetch-website.js. thaiboxofficeawards.com exposes only a vote SHARE (%)
 // per nominee, never a raw count; freevotetbo.com adds a raw "Free Vote"
 // count (free_points) and its own share %. Website Daily/Hourly views show
-// Free Vote, Δ Free Vote, Free Vote %, Δ Free Vote %, Final Share %, Δ Final
-// Share % (see renderShareCategory) instead of the old Tally/Free/Total
-// columns.
+// Free Vote, Δ Free Vote, Free Vote %, Final Share %, Δ Final Share % (see
+// renderShareCategory) instead of the old Tally/Free/Total columns.
 const WEBSITE_INDEX_URL = "./data/website/index.json";
 const LINE_POLL_URL = "https://today.line.me/th/v3/poll/";
 
@@ -658,9 +657,9 @@ function formatDeltaNum(n) {
 }
 
 /* One time group for the share view: Free Vote, Δ Free Vote, Free Vote %,
-   Δ Free Vote %, Final Share %, Δ Final Share % (6 columns). Free Vote
-   fields come from freevotetbo.com and may be absent on older snapshots or
-   unmapped nominees, in which case they render as "—". */
+   Final Share %, Δ Final Share % (5 columns; no delta for Free Vote %).
+   Free Vote fields come from freevotetbo.com and may be absent on older
+   snapshots or unmapped nominees, in which case they render as "—". */
 function renderShareGroup(row, currentRows, previousRows, isCurrent) {
   const current = findPrevious(row, currentRows);
   const previous = previousRows ? findPrevious(row, previousRows) : null;
@@ -671,7 +670,6 @@ function renderShareGroup(row, currentRows, previousRows, isCurrent) {
       <td class="hour-start ${cur}">—</td>
       <td class="delta-column ${cur}">—</td>
       <td class="${cur}">—</td>
-      <td class="delta-column ${cur}">—</td>
       <td class="${cur}">—</td>
       <td class="delta-column ${cur}">—</td>
     `;
@@ -688,11 +686,6 @@ function renderShareGroup(row, currentRows, previousRows, isCurrent) {
         : "—"
     }</td>
     <td class="${cur}">${hasFreeVote ? pct2(current.freeVoteShare) : "—"}</td>
-    <td class="delta-column ${cur}">${
-      hasFreeVote
-        ? formatDeltaPct(prevHasFreeVote ? deltaPct(current.freeVoteShare, previous.freeVoteShare) : null)
-        : "—"
-    }</td>
     <td class="${cur}">${pct2(current.share)}</td>
     <td class="delta-column ${cur}">${
       formatDeltaPct(previous ? deltaPct(current.share, previous.share) : null)
@@ -715,7 +708,7 @@ function renderShareCategory(key, groups) {
           <th rowspan="2">#</th>
           <th rowspan="2" class="nominee-column">Nominee</th>
           ${groups.map(g => `
-            <th colspan="6"
+            <th colspan="5"
                 class="hour-group ${g.current ? "hour-current" : ""}">
               ${esc(g.label)}
             </th>
@@ -726,7 +719,6 @@ function renderShareCategory(key, groups) {
             <th class="hour-start ${g.current ? "hour-current" : ""}">Free Vote</th>
             <th class="${g.current ? "hour-current" : ""}">Δ Free Vote</th>
             <th class="${g.current ? "hour-current" : ""}">Free Vote %</th>
-            <th class="${g.current ? "hour-current" : ""}">Δ Free Vote %</th>
             <th class="${g.current ? "hour-current" : ""}">Final Share %</th>
             <th class="${g.current ? "hour-current" : ""}">Δ Final Share %</th>
           `).join("")}
