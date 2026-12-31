@@ -188,12 +188,16 @@
   <button id="lineBtn">Line</button>
   <button id="dailyBtn">Website Daily</button>
   <button id="hourlyBtn">Website Hourly</button>
+  <button id="dailyOldBtn">Website Daily (old)</button>
+  <button id="hourlyOldBtn">Website Hourly (old)</button>
   <button id="refresh">Refresh</button>
 </div>
 <div class="mode-hint">
   <b>Line</b> shows public LINE TODAY poll counts, saved every 4 hours. Tap <b>Website Daily</b> to see daily data
   and comparisons with the previous day, or <b>Website Hourly</b> to see snapshots taken every 2 hours.
   <b>Total</b> combines live website data with the latest Line snapshot: Final = 50% website % + 50% Line %.
+  <b>Website Daily (old)</b>/<b>Website Hourly (old)</b> browse the pre-blocked tboawardsvote.com archive
+  (tally/free/total counts) saved before that API stopped working.
   Swipe the table left/right to see more columns.
 </div>
 <div id="dateBar" style="margin-top:8px"></div>
@@ -820,7 +824,7 @@ async function loadWebsiteDaily() {
 function renderDateBar(index, today) {
   const bar = document.getElementById("dateBar");
 
-  if (currentMode !== "hourly") {
+  if (currentMode !== "hourly" && currentMode !== "hourly-old") {
     bar.innerHTML = "";
     return;
   }
@@ -1137,7 +1141,7 @@ async function load() {
 
     renderDateBar(index, chinaNow.date);
 
-    if (currentMode === "hourly" && selectedDate) {
+    if (currentMode === "hourly-old" && selectedDate) {
       const hours = Array.from({ length: 24 }, (_, h) =>
         String(h).padStart(2, "0")
       );
@@ -1178,7 +1182,7 @@ async function load() {
 
     const liveData = await getLiveDataOrSnapshot();
 
-    if (currentMode === "hourly" && liveFallback) {
+    if (currentMode === "hourly-old" && liveFallback) {
       // Live API is down: show every saved hourly snapshot of the latest day.
       const date = liveFallback.date;
       const results = await Promise.all(Array.from({ length: 24 }, async (_, h) => {
@@ -1204,7 +1208,7 @@ async function load() {
       return;
     }
 
-    if (currentMode === "hourly") {
+    if (currentMode === "hourly-old") {
       const files = (index.hourlyFiles || [])
         .filter(name => name.startsWith(chinaNow.date + "-"))
         .filter(name => {
@@ -1309,6 +1313,12 @@ function setMode(mode) {
   document.getElementById("dailyBtn")
     .classList.toggle("active", mode === "daily");
 
+  document.getElementById("hourlyOldBtn")
+    .classList.toggle("active", mode === "hourly-old");
+
+  document.getElementById("dailyOldBtn")
+    .classList.toggle("active", mode === "daily-old");
+
   document.getElementById("lineBtn")
     .classList.toggle("active", mode === "line");
 
@@ -1323,6 +1333,12 @@ document.getElementById("hourlyBtn").onclick =
 
 document.getElementById("dailyBtn").onclick =
   () => setMode("daily");
+
+document.getElementById("hourlyOldBtn").onclick =
+  () => setMode("hourly-old");
+
+document.getElementById("dailyOldBtn").onclick =
+  () => setMode("daily-old");
 
 document.getElementById("lineBtn").onclick =
   () => setMode("line");
