@@ -971,18 +971,29 @@ async function loadLine() {
 
 const pct2 = n => n == null ? "—" : n.toFixed(2) + "%";
 
-function renderTotalCategory(catKey, pollId, siteRows, poll) {
+// siteRows: old tboawardsvote.com snapshot (frozen since the live API is
+// permanently blocked) - kept for record only, no longer part of Final.
+// webLiveRows: latest thaiboxofficeawards.com share snapshot ({id,name,share}),
+// percentage-only - this is the "live" website figure used in Final.
+// siteLabel: human-readable date/time of the record snapshot, shown in its header.
+function renderTotalCategory(catKey, pollId, siteRows, poll, webLiveRows, siteLabel) {
   const siteSum = siteRows.reduce((s, r) => s + r.total, 0);
   const lineSum = poll ? poll.totalVotes || poll.options.reduce((s, o) => s + (o.votes || 0), 0) : 0;
 
   const rows = new Map();
   for (const r of siteRows) {
-    rows.set(matchKey(r.name), { name: r.name, site: r.total, line: null });
+    rows.set(matchKey(r.name), { name: r.name, site: r.total, webPct: null, line: null });
+  }
+  for (const r of (webLiveRows || [])) {
+    const key = matchKey(r.name);
+    const row = rows.get(key) || { name: r.name, site: null, webPct: null, line: null };
+    row.webPct = r.share;
+    rows.set(key, row);
   }
   for (const o of (poll ? poll.options : [])) {
     const english = lineEnglish(o.label);
     const key = matchKey(english);
-    const row = rows.get(key) || { name: english, site: null, line: null };
+    const row = rows.get(key) || { name: english, site: null, webPct: null, line: null };
     row.line = o.votes;
     rows.set(key, row);
   }
@@ -990,7 +1001,7 @@ function renderTotalCategory(catKey, pollId, siteRows, poll) {
   const list = [...rows.values()].map(r => {
     const sitePct = r.site != null && siteSum ? r.site / siteSum * 100 : null;
     const linePct = r.line != null && lineSum ? r.line / lineSum * 100 : null;
-    return { ...r, sitePct, linePct, final: 0.5 * (sitePct || 0) + 0.5 * (linePct || 0) };
+    return { ...r, sitePct, linePct, final: 0.5 * (r.webPct || 0) + 0.5 * (linePct || 0) };
   }).sort((a, b) => b.final - a.final);
 
   return `
@@ -1001,8 +1012,9 @@ function renderTotalCategory(catKey, pollId, siteRows, poll) {
         <tr>
           <th>#</th>
           <th class="nominee-column">Nominee</th>
-          <th class="hour-start">Website (votes / total)</th>
-          <th>Website %</th>
+          <th class="hour-start">Website snapshot (votes / total)<br><small>record only; ${esc(siteLabel || "—")}</small></th>
+          <th>Website snapshot %</th>
+          <th class="hour-start">Website live %</th>
           <th class="hour-start">Line (votes / total)</th>
           <th>Line %</th>
           <th class="hour-start">Final</th>
@@ -1015,6 +1027,7 @@ function renderTotalCategory(catKey, pollId, siteRows, poll) {
             <td>${esc(r.name)}</td>
             <td class="hour-start">${r.site == null ? "—" : `${fmt(r.site)} / ${fmt(siteSum)}`}</td>
             <td>${pct2(r.sitePct)}</td>
+            <td class="hour-start">${pct2(r.webPct)}</td>
             <td class="hour-start">${r.line == null ? "—" : `${fmt(r.line)} / ${fmt(lineSum)}`}</td>
             <td>${pct2(r.linePct)}</td>
             <td class="hour-start"><b>${pct2(r.final)}</b></td>
@@ -1022,6 +1035,7 @@ function renderTotalCategory(catKey, pollId, siteRows, poll) {
         <tr>
           <td></td><td><b>Total</b></td>
           <td class="hour-start"><b>${fmt(siteSum)}</b></td><td>100.00%</td>
+          <td class="hour-start"></td>
           <td class="hour-start"><b>${fmt(lineSum)}</b></td><td>100.00%</td>
           <td class="hour-start"><b>100.00%</b></td>
         </tr>
@@ -1048,12 +1062,29 @@ async function getLiveDataOrSnapshot() {
   }
 }
 
+// Latest thaiboxofficeawards.com share snapshot ({data, label}), or null if
+// none is saved yet (e.g. before the fetch-website.yml workflow's first run).
+async function getLatestWebsiteSnapshot() {
+  try {
+    const index = await getJSON(WEBSITE_INDEX_URL);
+    const files = (index.hourlyFiles || []).slice().sort();
+    if (!files.length) return null;
+    const name = files[files.length - 1];
+    const data = await getJSON(`./data/website/hourly/${name}`);
+    return { data, label: `${name.slice(0, 10)} ${name.slice(11, 13)}:00` };
+  } catch (e) {
+    console.warn("Website live snapshot unavailable:", e);
+    return null;
+  }
+}
+
 async function loadTotal() {
   const out = document.getElementById("out");
   const status = document.getElementById("status");
   document.getElementById("dateBar").innerHTML = "";
 
   const liveData = await getLiveDataOrSnapshot();
+  const webSnap = await getLatestWebsiteSnapshot();
 
   let lineSnap = null;
   try {
@@ -1063,17 +1094,19 @@ async function loadTotal() {
     // No LINE snapshot saved yet; Line columns stay empty.
   }
 
-  const web = liveFallback ? `latest snapshot (${liveFallback.label}; live API failed)` : "live API";
+  const web = webSnap ? `latest snapshot (${webSnap.label})` : "no snapshot saved yet";
   status.textContent = lineSnap
-    ? `Website: ${web} | Line: latest snapshot (${new Date(lineSnap.fetchedAt).toLocaleString()}), updated every 4 hours`
-    : `Website: ${web} | Line: no snapshot saved yet`;
+    ? `Website live: ${web} | Line: latest snapshot (${new Date(lineSnap.fetchedAt).toLocaleString()}), updated every 4 hours`
+    : `Website live: ${web} | Line: no snapshot saved yet`;
 
   out.innerHTML = TOTAL_PAIRS.map(([catKey, pollId]) =>
     renderTotalCategory(
       catKey,
       pollId,
       liveData[catKey] || [],
-      lineSnap ? lineSnap.polls.find(p => p.pageId === pollId) : null
+      lineSnap ? lineSnap.polls.find(p => p.pageId === pollId) : null,
+      webSnap ? webSnap.data[catKey] || [] : [],
+      liveFallback ? liveFallback.label : null
     )
   ).join("");
 
