@@ -1,19 +1,31 @@
 // ============================================
-// TBO Awards - thaiboxofficeawards.com Fetcher
-// The old tboawardsvote.com API is blocked (403). This new site is now the
-// only working data source, but it exposes only each nominee's vote SHARE
-// (percentage), never a raw count: see NOTES.md / session discussion for how
-// this was confirmed (no client-facing API; data is embedded directly in the
-// server-rendered HTML; `current_score` field exists in the page's own JS
-// but is omitted unless the site owner enables `reveal_raw` server-side).
+// TBO Awards - Website Fetcher (thaiboxofficeawards.com + freevotetbo.com)
+// The old tboawardsvote.com API is blocked (403). thaiboxofficeawards.com is
+// the primary working data source, but it exposes only each nominee's vote
+// SHARE (percentage), never a raw count: see NOTES.md / session discussion
+// for how this was confirmed (no client-facing API; data is embedded
+// directly in the server-rendered HTML; `current_score` field exists in the
+// page's own JS but is omitted unless the site owner enables `reveal_raw`
+// server-side).
 //
-// This script saves hourly/daily SHARE snapshots, mirroring fetch.js's
-// layout but under data/website/ since the schema (id/name/share) differs
-// from the old tally/free/total schema and must not collide with it.
+// freevotetbo.com/scoreboard is a second, unrelated site (separate base44
+// app, separate nominee-id space) tracking "free vote" standings. It is
+// also server-rendered with the same embedded-$R[]-object pattern and has
+// no client-facing API either, but it does expose a raw count:
+// `free_points` (always exactly `free_votes * 5`, a fixed per-vote weight,
+// so `free_votes` itself adds nothing `free_points` doesn't already cover)
+// and `share` (percentage, equivalent info to thaiboxofficeawards.com's
+// share but from a different voter pool).
+//
+// This script saves hourly/daily snapshots, mirroring fetch.js's layout but
+// under data/website/ since the schema (id/name/share/freePoints/
+// freeVoteShare) differs from the old tally/free/total schema and must not
+// collide with it.
 // Timezone: Asia/Shanghai
 // ============================================
 
 const SITE_URL = "https://thaiboxofficeawards.com/";
+const FREEVOTE_URL = "https://freevotetbo.com/scoreboard";
 
 const fs = await import("node:fs/promises");
 
@@ -29,10 +41,18 @@ const CATS = {
   "voting.series.9": "Outstanding Rising Star Award",
 };
 
-// Maps each new-site nominee id to its English display name (hand-verified
-// against the old site's nominees; see website-nominee-map.json for notes).
+// Maps each thaiboxofficeawards.com nominee id to its English display name
+// (hand-verified against the old site's nominees; see website-nominee-map.json
+// for notes).
 const NOMINEE_MAP = JSON.parse(
   await fs.readFile(new URL("./website-nominee-map.json", import.meta.url))
+);
+
+// Maps each freevotetbo.com nominee id (a separate id space) to the same
+// English display names used above, so the two sources can be merged per
+// nominee; see freevote-nominee-map.json for notes.
+const FREEVOTE_NOMINEE_MAP = JSON.parse(
+  await fs.readFile(new URL("./freevote-nominee-map.json", import.meta.url))
 );
 
 // --------------------------------------------
@@ -97,11 +117,77 @@ function parseCategories(html) {
   });
 }
 
+// freevotetbo.com/scoreboard embeds the same kind of serialized $R[] objects,
+// e.g. `$R[171]={id:"...",name:"ราคี",rank:3,free_points:30,free_votes:6,
+// share:10.91}`. We only need free_points (= free_votes * 5, see header
+// comment) and share; free_votes/rank aren't surfaced downstream.
+function parseFreevoteCategories(html) {
+  const starts = [...html.matchAll(/\$R\[\d+\]=\{code:"(voting\.[\w.]+)"/g)]
+    .map(m => ({ index: m.index, code: m[1] }));
+
+  return starts.map(({ index, code }, i) => {
+    const end = i + 1 < starts.length ? starts[i + 1].index : html.length;
+    const body = html.slice(index, end);
+
+    const nominees = [...body.matchAll(
+      /\{id:"(\w+)",name:"([^"]+)",rank:(\d+),free_points:(\d+),free_votes:(\d+),share:([\d.]+)\}/g
+    )].map(([, id, name, , freePoints, , share]) => ({
+      id,
+      name,
+      freePoints: Number(freePoints),
+      freeVoteShare: Number(share)
+    }));
+
+    return { code, nominees };
+  });
+}
+
 const html = await fetchHTML(SITE_URL);
 const categories = parseCategories(html);
 
 if (!categories.length) {
   throw new Error("No categories found in thaiboxofficeawards.com response");
+}
+
+let freevoteByCode = {};
+
+try {
+  const freevoteHtml = await fetchHTML(FREEVOTE_URL);
+  const freevoteCategories = parseFreevoteCategories(freevoteHtml);
+
+  if (!freevoteCategories.length) {
+    throw new Error("No categories found in freevotetbo.com response");
+  }
+
+  // Resolve each freevotetbo.com nominee id to the shared English name, then
+  // index by that name so it can be merged with thaiboxofficeawards.com's
+  // nominees below (the two sites use separate id spaces).
+  for (const cat of freevoteCategories) {
+    if (!CATS[cat.code]) continue;
+
+    const known = FREEVOTE_NOMINEE_MAP[cat.code];
+    const byName = {};
+
+    for (const n of cat.nominees) {
+      const mapped = known && known.nominees.find(m => m.id === n.id);
+
+      if (!mapped) {
+        console.warn(`::warning::Unmapped freevotetbo.com nominee ${n.id} ("${n.name}") in ${cat.code}; add it to freevote-nominee-map.json`);
+        continue;
+      }
+
+      byName[mapped.name] = { freePoints: n.freePoints, freeVoteShare: n.freeVoteShare };
+    }
+
+    freevoteByCode[cat.code] = byName;
+  }
+} catch (err) {
+  // freevotetbo.com is a secondary, supplementary source: if it's down or
+  // changes shape, don't fail the whole run, just skip the free-vote fields
+  // for this snapshot (same resilience approach as the old fetch.js's
+  // handling of the now fully-blocked tboawardsvote.com).
+  console.warn(`::warning::Failed to fetch/parse freevotetbo.com: ${err.message}`);
+  freevoteByCode = {};
 }
 
 // --------------------------------------------
@@ -114,6 +200,7 @@ for (const cat of categories) {
   if (!CATS[cat.code]) continue;
 
   const known = NOMINEE_MAP[cat.code];
+  const freevoteNames = freevoteByCode[cat.code] || {};
 
   byCat[cat.code] = cat.nominees.map(n => {
     const mapped = known && known.nominees.find(m => m.id === n.id);
@@ -122,10 +209,14 @@ for (const cat of categories) {
       console.warn(`::warning::Unmapped nominee ${n.id} ("${n.name}") in ${cat.code}; add it to website-nominee-map.json`);
     }
 
+    const name = mapped ? mapped.name : n.name;
+    const freevote = freevoteNames[name];
+
     return {
       id: n.id,
-      name: mapped ? mapped.name : n.name,
-      share: n.share
+      name,
+      share: n.share,
+      ...(freevote ? { freePoints: freevote.freePoints, freeVoteShare: freevote.freeVoteShare } : {})
     };
   });
 }

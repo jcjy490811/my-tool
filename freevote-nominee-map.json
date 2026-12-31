@@ -1,0 +1,298 @@
+{
+  "voting.movie.0": {
+    "name": "Thai Movie of the Year",
+    "nominees": [
+      {
+        "id": "6b35d65f731475ccc566a802",
+        "name": "Her in frame"
+      },
+      {
+        "id": "6b35d65f731475ccc566a803",
+        "name": "Possessed"
+      },
+      {
+        "id": "6b35d65f731475ccc566a804",
+        "name": "Inherit"
+      },
+      {
+        "id": "6b35d65f731475ccc566a805",
+        "name": "The Stain"
+      },
+      {
+        "id": "6b35d65f731475ccc566a806",
+        "name": "Henry's First Dates"
+      },
+      {
+        "id": "6b35d65f731475ccc566a807",
+        "name": "TAME"
+      },
+      {
+        "id": "6b35d65f731475ccc566a808",
+        "name": "In the Name of Love"
+      },
+      {
+        "id": "6b35d65f731475ccc566a809",
+        "name": "Our House"
+      }
+    ]
+  },
+  "voting.movie.2": {
+    "name": "Actress of the Year (Movies)",
+    "nominees": [
+      {
+        "id": "6b35d65f731475ccc566a822",
+        "name": "The Stain - Engfa Waraha"
+      },
+      {
+        "id": "6b35d65f731475ccc566a823",
+        "name": "Her in frame - Lalina Schuett"
+      },
+      {
+        "id": "6b35d65f731475ccc566a824",
+        "name": "Possessed - Eisaya Hosuwan"
+      },
+      {
+        "id": "6b35d65f731475ccc566a825",
+        "name": "Henry's First Dates - Nicha Yontararak"
+      },
+      {
+        "id": "6b35d65f731475ccc566a826",
+        "name": "Elae Airy in Busan - Atcharee Srisuk"
+      },
+      {
+        "id": "6b35d65f731475ccc566a827",
+        "name": "TAME - Pimmada Jaisakserm"
+      },
+      {
+        "id": "6b35d65f731475ccc566a828",
+        "name": "Haunted Universities 4 - Jorin Khumpiraphan"
+      },
+      {
+        "id": "6b35d65f731475ccc566a829",
+        "name": "Our House - Saranrat Phueakpipat"
+      }
+    ]
+  },
+  "voting.movie.6": {
+    "name": "Ensemble Cast of the Year (Movies)",
+    "nominees": [
+      {
+        "id": "6b35d65f731475ccc566a832",
+        "name": "Her in frame"
+      },
+      {
+        "id": "6b35d65f731475ccc566a833",
+        "name": "Inherit"
+      },
+      {
+        "id": "6b35d65f731475ccc566a834",
+        "name": "The Stain"
+      },
+      {
+        "id": "6b35d65f731475ccc566a835",
+        "name": "Henry's First Dates"
+      },
+      {
+        "id": "6b35d65f731475ccc566a836",
+        "name": "TAME"
+      },
+      {
+        "id": "6b35d65f731475ccc566a837",
+        "name": "Death Whisperer: Saming the Werebeast"
+      },
+      {
+        "id": "6b35d65f731475ccc566a838",
+        "name": "The Confession"
+      },
+      {
+        "id": "6b35d65f731475ccc566a839",
+        "name": "Our House"
+      }
+    ]
+  },
+  "voting.series.3": {
+    "name": "Girl Love Series of the Year",
+    "nominees": [
+      {
+        "id": "6b35d65f731475ccc566a7ca",
+        "name": "PLS Love"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7cb",
+        "name": "Fulfill"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7cc",
+        "name": "The Water"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7cd",
+        "name": "Broken of love"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7ce",
+        "name": "Khom Khlang"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7cf",
+        "name": "Hometown Romance"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7d0",
+        "name": "The Fire"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7d1",
+        "name": "In Love Forever"
+      }
+    ]
+  },
+  "voting.series.4": {
+    "name": "Couple of the Year",
+    "nominees": [
+      {
+        "id": "6b35d65f731475ccc566a7ba",
+        "name": "Lina Lalina / Mew Natcha"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7bb",
+        "name": "Yin Anan / War Wanarat"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7bc",
+        "name": "Bank Artit / Copter Nuntapong"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7bd",
+        "name": "Engfa Waraha / Charlotte Austin"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7be",
+        "name": "Auau Thanapoom / Save Worapong"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7bf",
+        "name": "Teetee Wanpichit / Por Supakarn"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7c0",
+        "name": "Bint Sireethorn / Puinune Warangsiri"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7c1",
+        "name": "Tee Bunyakiet / Heng Tatpong"
+      }
+    ]
+  },
+  "voting.series.6": {
+    "name": "Series Actress of the Year 2026",
+    "nominees": [
+      {
+        "id": "6b35d65f731475ccc566a7e2",
+        "name": "Engfa Waraha"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7e3",
+        "name": "Lina - Lalina Schuett"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7e4",
+        "name": "Charlotte Austin"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7e5",
+        "name": "Bint - Sireethorn Leearamwat"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7e6",
+        "name": "Puinune - Warangsiri Thanajarasworapat"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7e7",
+        "name": "Earnearn - Fatima Dechawaleekul"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7e8",
+        "name": "Orm Kornnaphat Sethratanapong"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7e9",
+        "name": "Lingling - Sirilak Kwong"
+      }
+    ]
+  },
+  "voting.series.8": {
+    "name": "Outstanding Thai Series on the Global Stage",
+    "nominees": [
+      {
+        "id": "6b35d65f731475ccc566a7fa",
+        "name": "PLS Love"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7fb",
+        "name": "The Water"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7fc",
+        "name": "Fool in Love"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7fd",
+        "name": "Mr. Fanboy"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7fe",
+        "name": "Duang with You"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7ff",
+        "name": "Nour"
+      },
+      {
+        "id": "6b35d65f731475ccc566a800",
+        "name": "Khom Khlang"
+      },
+      {
+        "id": "6b35d65f731475ccc566a801",
+        "name": "In Love Forever"
+      }
+    ]
+  },
+  "voting.series.9": {
+    "name": "Outstanding Rising Star Award",
+    "nominees": [
+      {
+        "id": "6b35d65f731475ccc566a7f2",
+        "name": "Mew - Natcha Techamongkalapiwat"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7f3",
+        "name": "Charlotte Austin"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7f4",
+        "name": "Bank - Artit Tangwiboonpanit"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7f5",
+        "name": "Lina - Lalina Schuett"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7f6",
+        "name": "Auau - Thanapoom Sethasitthikul"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7f7",
+        "name": "Save - Worapong Waloh"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7f8",
+        "name": "James - Supamongkon Wongwisut"
+      },
+      {
+        "id": "6b35d65f731475ccc566a7f9",
+        "name": "Tee - Bunyakiet Wongsajam"
+      }
+    ]
+  }
+}

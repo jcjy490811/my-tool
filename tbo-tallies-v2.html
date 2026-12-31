@@ -236,10 +236,13 @@ const CATS = {
 
 const INDEX_URL = "./data/index.json";
 const LINE_INDEX_URL = "./data/line/index.json";
-// thaiboxofficeawards.com share snapshots, saved by fetch-website.js. This
-// site exposes only a vote SHARE (%) per nominee, never a raw count, so its
-// Website Daily/Hourly views show just "Share %" + "Δ Share %" (see
-// renderShareCategory) instead of the old Tally/Free/Total columns.
+// thaiboxofficeawards.com + freevotetbo.com snapshots, saved by
+// fetch-website.js. thaiboxofficeawards.com exposes only a vote SHARE (%)
+// per nominee, never a raw count; freevotetbo.com adds a raw "Free Vote"
+// count (free_points) and its own share %. Website Daily/Hourly views show
+// Free Vote, Δ Free Vote, Free Vote %, Δ Free Vote %, Final Share %, Δ Final
+// Share % (see renderShareCategory) instead of the old Tally/Free/Total
+// columns.
 const WEBSITE_INDEX_URL = "./data/website/index.json";
 const LINE_POLL_URL = "https://today.line.me/th/v3/poll/";
 
@@ -646,21 +649,52 @@ function formatDeltaPct(n) {
   return `<span class="${cls}">${n > 0 ? "+" : ""}${n.toFixed(2)}%</span>`;
 }
 
-/* One time group for the share view: 2 columns (Share %, Δ Share %) */
+/* Same as formatDeltaPct but for plain counts (Free Vote), no "%" suffix. */
+function formatDeltaNum(n) {
+  if (n === null) return `<span class="muted">—</span>`;
+
+  const cls = n > 0 ? "positive" : n < 0 ? "negative" : "muted";
+  return `<span class="${cls}">${n > 0 ? "+" : ""}${n}</span>`;
+}
+
+/* One time group for the share view: Free Vote, Δ Free Vote, Free Vote %,
+   Δ Free Vote %, Final Share %, Δ Final Share % (6 columns). Free Vote
+   fields come from freevotetbo.com and may be absent on older snapshots or
+   unmapped nominees, in which case they render as "—". */
 function renderShareGroup(row, currentRows, previousRows, isCurrent) {
   const current = findPrevious(row, currentRows);
   const previous = previousRows ? findPrevious(row, previousRows) : null;
+  const cur = isCurrent ? "hour-current" : "";
 
   if (!current) {
     return `
-      <td class="hour-start ${isCurrent ? "hour-current" : ""}">—</td>
-      <td class="delta-column ${isCurrent ? "hour-current" : ""}">—</td>
+      <td class="hour-start ${cur}">—</td>
+      <td class="delta-column ${cur}">—</td>
+      <td class="${cur}">—</td>
+      <td class="delta-column ${cur}">—</td>
+      <td class="${cur}">—</td>
+      <td class="delta-column ${cur}">—</td>
     `;
   }
 
+  const hasFreeVote = current.freePoints != null;
+  const prevHasFreeVote = previous && previous.freePoints != null;
+
   return `
-    <td class="hour-start ${isCurrent ? "hour-current" : ""}">${pct2(current.share)}</td>
-    <td class="delta-column ${isCurrent ? "hour-current" : ""}">${
+    <td class="hour-start ${cur}">${hasFreeVote ? current.freePoints : "—"}</td>
+    <td class="delta-column ${cur}">${
+      hasFreeVote
+        ? formatDeltaNum(prevHasFreeVote ? current.freePoints - previous.freePoints : null)
+        : "—"
+    }</td>
+    <td class="${cur}">${hasFreeVote ? pct2(current.freeVoteShare) : "—"}</td>
+    <td class="delta-column ${cur}">${
+      hasFreeVote
+        ? formatDeltaPct(prevHasFreeVote ? deltaPct(current.freeVoteShare, previous.freeVoteShare) : null)
+        : "—"
+    }</td>
+    <td class="${cur}">${pct2(current.share)}</td>
+    <td class="delta-column ${cur}">${
       formatDeltaPct(previous ? deltaPct(current.share, previous.share) : null)
     }</td>
   `;
@@ -681,7 +715,7 @@ function renderShareCategory(key, groups) {
           <th rowspan="2">#</th>
           <th rowspan="2" class="nominee-column">Nominee</th>
           ${groups.map(g => `
-            <th colspan="2"
+            <th colspan="6"
                 class="hour-group ${g.current ? "hour-current" : ""}">
               ${esc(g.label)}
             </th>
@@ -689,8 +723,12 @@ function renderShareCategory(key, groups) {
         </tr>
         <tr>
           ${groups.map(g => `
-            <th class="hour-start ${g.current ? "hour-current" : ""}">Share %</th>
-            <th class="${g.current ? "hour-current" : ""}">Δ Share %</th>
+            <th class="hour-start ${g.current ? "hour-current" : ""}">Free Vote</th>
+            <th class="${g.current ? "hour-current" : ""}">Δ Free Vote</th>
+            <th class="${g.current ? "hour-current" : ""}">Free Vote %</th>
+            <th class="${g.current ? "hour-current" : ""}">Δ Free Vote %</th>
+            <th class="${g.current ? "hour-current" : ""}">Final Share %</th>
+            <th class="${g.current ? "hour-current" : ""}">Δ Final Share %</th>
           `).join("")}
         </tr>
       </thead>
