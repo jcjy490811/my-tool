@@ -198,6 +198,7 @@
 </div>
 <div id="dateBar" style="margin-top:8px"></div>
 
+<div id="liveBanner" style="display:none;margin:8px 0;padding:10px 12px;border:1px solid #f5c2c7;border-radius:6px;background:#f8d7da;color:#842029;font-size:14px"></div>
 <div id="status" class="meta"></div>
 <div id="out">Loading…</div>
 
@@ -818,12 +819,30 @@ function renderTotalCategory(catKey, pollId, siteRows, poll) {
     </div>`;
 }
 
+// Falls back to the latest saved hourly snapshot when the live API fails.
+let liveFallback = null;
+
+async function getLiveDataOrSnapshot() {
+  liveFallback = null;
+  try {
+    return await getLiveData();
+  } catch (e) {
+    console.warn("Live data failed, using latest snapshot:", e);
+    const index = await getJSON(INDEX_URL);
+    const files = (index.hourlyFiles || []).slice().sort();
+    if (!files.length) throw e;
+    const name = files[files.length - 1];
+    liveFallback = { label: `${name.slice(0, 10)} ${name.slice(11, 13)}:00 Snapshot`, error: e.message };
+    return await getJSON(`./data/hourly/${name}`);
+  }
+}
+
 async function loadTotal() {
   const out = document.getElementById("out");
   const status = document.getElementById("status");
   document.getElementById("dateBar").innerHTML = "";
 
-  const liveData = await getLiveData();
+  const liveData = await getLiveDataOrSnapshot();
 
   let lineSnap = null;
   try {
@@ -833,9 +852,10 @@ async function loadTotal() {
     // No LINE snapshot saved yet; Line columns stay empty.
   }
 
+  const web = liveFallback ? `latest snapshot (${liveFallback.label}; live API failed)` : "live API";
   status.textContent = lineSnap
-    ? `Website: live API | Line: latest snapshot (${new Date(lineSnap.fetchedAt).toLocaleString()}), updated every 4 hours`
-    : "Website: live API | Line: no snapshot saved yet";
+    ? `Website: ${web} | Line: latest snapshot (${new Date(lineSnap.fetchedAt).toLocaleString()}), updated every 4 hours`
+    : `Website: ${web} | Line: no snapshot saved yet`;
 
   out.innerHTML = TOTAL_PAIRS.map(([catKey, pollId]) =>
     renderTotalCategory(
@@ -846,7 +866,7 @@ async function loadTotal() {
     )
   ).join("");
 
-  document.getElementById("ts").textContent = "Live: " + new Date().toLocaleString();
+  document.getElementById("ts").textContent = (liveFallback ? "Snapshot: " : "Live: ") + new Date().toLocaleString();
 }
 
 async function load() {
@@ -855,6 +875,9 @@ async function load() {
 
   out.textContent = "Loading…";
   status.textContent = "";
+  liveFallback = null;
+  const banner = document.getElementById("liveBanner");
+  banner.style.display = "none";
 
   try {
     if (currentMode === "line") return await loadLine();
@@ -904,7 +927,7 @@ async function load() {
       return;
     }
 
-    const liveData = await getLiveData();
+    const liveData = await getLiveDataOrSnapshot();
 
     if (currentMode === "hourly") {
       const files = (index.hourlyFiles || [])
@@ -924,7 +947,7 @@ async function load() {
       );
 
       status.textContent =
-        `Live API data | China date: ${chinaNow.date} | ` +
+        `${liveFallback ? "Live API unavailable, showing latest snapshot" : "Live API data"} | China date: ${chinaNow.date} | ` +
         `${snapshots.length} historical hour(s) + current live data`;
 
       out.innerHTML = Object.keys(CATS).map(key =>
@@ -932,10 +955,10 @@ async function load() {
           key,
           liveData,
           snapshots,
-          `${chinaNow.hour}:00 Live`,
+          liveFallback ? liveFallback.label : `${chinaNow.hour}:00 Live`,
           true,
           true,
-          snapKey(chinaNow.date, chinaNow.hour)
+          liveFallback ? null : snapKey(chinaNow.date, chinaNow.hour)
         )
       ).join("");
 
@@ -968,7 +991,7 @@ async function load() {
       }))).filter(Boolean);
 
       status.textContent =
-        `Live API data | China date: ${chinaNow.date} | ` +
+        `${liveFallback ? "Live API unavailable, showing latest snapshot" : "Live API data"} | China date: ${chinaNow.date} | ` +
         (snapshots.length
           ? `${snapshots.length} previous date(s), each from its latest hourly snapshot`
           : "No previous hourly snapshots available");
@@ -978,20 +1001,26 @@ async function load() {
           key,
           liveData,
           snapshots,
-          `${chinaNow.date} Live`,
+          liveFallback ? liveFallback.label : `${chinaNow.date} Live`,
           true,
           true,
-          chinaNow.date
+          liveFallback ? null : chinaNow.date
         )
       ).join("");
     }
 
     document.getElementById("ts").textContent =
-      "Live: " + new Date().toLocaleString();
+      (liveFallback ? "Snapshot: " : "Live: ") + new Date().toLocaleString();
 
   } catch (e) {
     out.textContent = "Failed to load: " + e.message;
     console.error(e);
+  } finally {
+    if (liveFallback) {
+      banner.textContent =
+        `Live data unavailable (${liveFallback.error}). Showing the latest saved snapshot: ${liveFallback.label}.`;
+      banner.style.display = "block";
+    }
   }
 }
 
