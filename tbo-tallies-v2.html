@@ -219,6 +219,11 @@ const CATS = {
 
 const INDEX_URL = "./data/index.json";
 const LINE_INDEX_URL = "./data/line/index.json";
+// thaiboxofficeawards.com share snapshots, saved by fetch-website.js. This
+// site exposes only a vote SHARE (%) per nominee, never a raw count, so its
+// Website Daily/Hourly views show just "Share %" + "Δ Share %" (see
+// renderShareCategory) instead of the old Tally/Free/Total columns.
+const WEBSITE_INDEX_URL = "./data/website/index.json";
 const LINE_POLL_URL = "https://today.line.me/th/v3/poll/";
 
 // Hard-coded English names for LINE polls (keys: poll page id / normalized Thai label).
@@ -606,6 +611,212 @@ function renderHourlyCategory(key, liveData, snapshots, liveLabel, showLive = tr
   `;
 }
 
+// --------------------------------------------
+// thaiboxofficeawards.com share view (new logic; old tally-based Website
+// Daily/Hourly code above is left in place, unused, per instructions not to
+// remove it).
+// --------------------------------------------
+
+function deltaPct(current, previous) {
+  if (previous === null || previous === undefined) return null;
+  return Number(current || 0) - Number(previous || 0);
+}
+
+function formatDeltaPct(n) {
+  if (n === null) return `<span class="muted">—</span>`;
+
+  const cls = n > 0 ? "positive" : n < 0 ? "negative" : "muted";
+  return `<span class="${cls}">${n > 0 ? "+" : ""}${n.toFixed(2)}%</span>`;
+}
+
+/* One time group for the share view: 2 columns (Share %, Δ Share %) */
+function renderShareGroup(row, currentRows, previousRows, isCurrent) {
+  const current = findPrevious(row, currentRows);
+  const previous = previousRows ? findPrevious(row, previousRows) : null;
+
+  if (!current) {
+    return `
+      <td class="hour-start ${isCurrent ? "hour-current" : ""}">—</td>
+      <td class="delta-column ${isCurrent ? "hour-current" : ""}">—</td>
+    `;
+  }
+
+  return `
+    <td class="hour-start ${isCurrent ? "hour-current" : ""}">${pct2(current.share)}</td>
+    <td class="delta-column ${isCurrent ? "hour-current" : ""}">${
+      formatDeltaPct(previous ? deltaPct(current.share, previous.share) : null)
+    }</td>
+  `;
+}
+
+function renderShareCategory(key, groups) {
+  const latestGroup = groups[groups.length - 1] || groups[0];
+  const rows = ((latestGroup && latestGroup.data[key]) || [])
+    .slice()
+    .sort((a, b) => b.share - a.share);
+
+  return `
+    <h2>${esc(CATS[key])} <small>(${esc(key)})</small></h2>
+    <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th rowspan="2">#</th>
+          <th rowspan="2" class="nominee-column">Nominee</th>
+          ${groups.map(g => `
+            <th colspan="2"
+                class="hour-group ${g.current ? "hour-current" : ""}">
+              ${esc(g.label)}
+            </th>
+          `).join("")}
+        </tr>
+        <tr>
+          ${groups.map(g => `
+            <th class="hour-start ${g.current ? "hour-current" : ""}">Share %</th>
+            <th class="${g.current ? "hour-current" : ""}">Δ Share %</th>
+          `).join("")}
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map((r, i) => `
+          <tr>
+            <td>${i + 1}</td>
+            <td>${esc(r.name)}</td>
+            ${groups.map(g =>
+              renderShareGroup(
+                r,
+                g.data[key] || [],
+                g.previousData ? (g.previousData[key] || []) : null,
+                g.current
+              )
+            ).join("")}
+          </tr>
+        `).join("")}
+      </tbody>
+    </table>
+    </div>
+  `;
+}
+
+// Builds the [{label, data, previousData, current}] groups renderShareCategory
+// expects from a list of {label, data} snapshots, newest last.
+function shareGroups(snapshots) {
+  return snapshots.map((s, i) => ({
+    label: s.label,
+    data: s.data,
+    previousData: i > 0 ? snapshots[i - 1].data : null,
+    current: i === snapshots.length - 1
+  })).reverse();
+}
+
+async function loadWebsiteHourly() {
+  const out = document.getElementById("out");
+  const status = document.getElementById("status");
+  const index = await getJSON(WEBSITE_INDEX_URL);
+  const chinaNow = chinaDateParts();
+
+  renderDateBar(index, chinaNow.date);
+
+  if (selectedDate) {
+    const hours = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, "0"));
+
+    const results = await Promise.all(hours.map(async hour => {
+      try {
+        return {
+          label: `${selectedDate} ${hour}:00`,
+          data: await getJSON(`./data/website/hourly/${selectedDate}/${selectedDate}-${hour}.json`)
+        };
+      } catch {
+        return null;
+      }
+    }));
+
+    const snapshots = results.filter(Boolean);
+
+    if (!snapshots.length) {
+      status.textContent = `No website hourly data found for ${selectedDate}`;
+      out.innerHTML = "";
+      return;
+    }
+
+    status.textContent =
+      `Website share (archived) | China date: ${selectedDate} | ${snapshots.length} hour(s)`;
+    out.innerHTML = Object.keys(CATS).map(key =>
+      renderShareCategory(key, shareGroups(snapshots))
+    ).join("");
+    document.getElementById("ts").textContent = "Archive: " + selectedDate;
+    return;
+  }
+
+  const files = (index.hourlyFiles || [])
+    .filter(name => name.startsWith(chinaNow.date + "-"))
+    .sort();
+
+  if (!files.length) {
+    status.textContent = `No website hourly data saved yet for ${chinaNow.date}`;
+    out.innerHTML = "";
+    return;
+  }
+
+  const snapshots = await Promise.all(files.map(async filename => ({
+    label: `${filename.slice(11, 13)}:00`,
+    data: await getJSON(`./data/website/hourly/${filename}`)
+  })));
+
+  status.textContent =
+    `Website share data | China date: ${chinaNow.date} | ${snapshots.length} hour(s)`;
+  out.innerHTML = Object.keys(CATS).map(key =>
+    renderShareCategory(key, shareGroups(snapshots))
+  ).join("");
+  document.getElementById("ts").textContent =
+    "Latest: " + new Date(index.updatedAt).toLocaleString();
+}
+
+async function loadWebsiteDaily() {
+  const out = document.getElementById("out");
+  const status = document.getElementById("status");
+  const index = await getJSON(WEBSITE_INDEX_URL);
+  const chinaNow = chinaDateParts();
+
+  document.getElementById("dateBar").innerHTML = "";
+
+  const dates = (index.dailyFiles || [])
+    .map(name => name.replace(".json", ""))
+    .sort();
+
+  const snapshots = await Promise.all(dates.map(async date => ({
+    label: date,
+    data: await getJSON(`./data/website/daily/${date}.json`)
+  })));
+
+  // No live fetch for this source; append today's latest saved hour as a
+  // trailing column, the same way the LINE view always trails on snapshots.
+  const todayHourlyFiles = (index.hourlyFiles || [])
+    .filter(name => name.startsWith(chinaNow.date + "-"))
+    .sort();
+
+  if (todayHourlyFiles.length) {
+    const latest = todayHourlyFiles[todayHourlyFiles.length - 1];
+    snapshots.push({
+      label: `${chinaNow.date} ${latest.slice(11, 13)}:00`,
+      data: await getJSON(`./data/website/hourly/${latest}`)
+    });
+  }
+
+  if (!snapshots.length) {
+    status.textContent = "No website data saved yet";
+    out.innerHTML = "";
+    return;
+  }
+
+  status.textContent = `Website share data | ${snapshots.length} date(s)`;
+  out.innerHTML = Object.keys(CATS).map(key =>
+    renderShareCategory(key, shareGroups(snapshots))
+  ).join("");
+  document.getElementById("ts").textContent =
+    "Latest: " + new Date(index.updatedAt).toLocaleString();
+}
+
 function renderDateBar(index, today) {
   const bar = document.getElementById("dateBar");
 
@@ -882,6 +1093,11 @@ async function load() {
   try {
     if (currentMode === "line") return await loadLine();
     if (currentMode === "total") return await loadTotal();
+    // Website Daily/Hourly now source from thaiboxofficeawards.com share
+    // snapshots (see fetch-website.js); the old tboawardsvote.com-based
+    // logic below is unreachable but left in place.
+    if (currentMode === "hourly") return await loadWebsiteHourly();
+    if (currentMode === "daily") return await loadWebsiteDaily();
 
     const index = await getJSON(INDEX_URL);
     const chinaNow = chinaDateParts();

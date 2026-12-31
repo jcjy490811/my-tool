@@ -1,0 +1,363 @@
+{
+  "voting.movie.0": {
+    "name": "Thai Movie of the Year",
+    "nominees": [
+      {
+        "id": "6b35c7a8d6b603cd2cdc0252",
+        "name": "Her in frame",
+        "nameTh": "เธอในภาพนั้น"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc0253",
+        "name": "Possessed",
+        "nameTh": "ผีเข้า"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc0254",
+        "name": "Inherit",
+        "nameTh": "คุณยายวรนาฏ"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc0255",
+        "name": "The Stain",
+        "nameTh": "ราคี"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc0256",
+        "name": "Henry's First Dates",
+        "nameTh": "จีบซ้ำซ้ำ เฮนรี่จำไม่ได้"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc0257",
+        "name": "TAME",
+        "nameTh": "TAME เลี้ยงไม่เชื่อง"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc0258",
+        "name": "In the Name of Love",
+        "nameTh": "อัศจรรย์วันทอง",
+        "uncertain": true
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc0259",
+        "name": "Our House",
+        "nameTh": "ข้างบ้าน"
+      }
+    ]
+  },
+  "voting.movie.2": {
+    "name": "Actress of the Year (Movies)",
+    "nominees": [
+      {
+        "id": "6b35c7a8056861ea199265d2",
+        "name": "The Stain - Engfa Waraha",
+        "nameTh": "ราคี · อิงฟ้า วราหะ"
+      },
+      {
+        "id": "6b35c7a8056861ea199265d3",
+        "name": "Her in frame - Lalina Schuett",
+        "nameTh": "เธอในภาพนั้น · ลลินา ชูเอ็ทท์"
+      },
+      {
+        "id": "6b35c7a8056861ea199265d4",
+        "name": "Possessed - Eisaya Hosuwan",
+        "nameTh": "ผีเข้า · อิษยา ฮอสุวรรณ"
+      },
+      {
+        "id": "6b35c7a8056861ea199265d5",
+        "name": "Henry's First Dates - Nicha Yontararak",
+        "nameTh": "จีบซ้ำซ้ำ เฮนรี่จำไม่ได้ · ณิชา ยนตรรักษ์"
+      },
+      {
+        "id": "6b35c7a8056861ea199265d6",
+        "name": "Elae Airy in Busan - Atcharee Srisuk",
+        "nameTh": "อีแหล่ แอรี่ เกาหลี โอปป้า · อัจฉรีย์ ศรีสุข"
+      },
+      {
+        "id": "6b35c7a8056861ea199265d7",
+        "name": "TAME - Pimmada Jaisakserm",
+        "nameTh": "TAME เลี้ยงไม่เชื่อง · พิมพ์มาดา ใจสักเสริญ"
+      },
+      {
+        "id": "6b35c7a8056861ea199265d8",
+        "name": "Haunted Universities 4 - Jorin Khumpiraphan",
+        "nameTh": "เทอม 4 · โจริญ คัมภีรพันธุ์"
+      },
+      {
+        "id": "6b35c7a8056861ea199265d9",
+        "name": "Our House - Saranrat Phueakpipat",
+        "nameTh": "ข้างบ้าน · ศรัณย์รัชต์ เผือกพิพัฒน์"
+      }
+    ]
+  },
+  "voting.movie.6": {
+    "name": "Ensemble Cast of the Year (Movies)",
+    "nominees": [
+      {
+        "id": "6b35c7a8056861ea199265e2",
+        "name": "Her in frame",
+        "nameTh": "เธอในภาพนั้น"
+      },
+      {
+        "id": "6b35c7a8056861ea199265e3",
+        "name": "Inherit",
+        "nameTh": "คุณยายวรนาฏ"
+      },
+      {
+        "id": "6b35c7a8056861ea199265e4",
+        "name": "The Stain",
+        "nameTh": "ราคี"
+      },
+      {
+        "id": "6b35c7a8056861ea199265e5",
+        "name": "Henry's First Dates",
+        "nameTh": "จีบซ้ำซ้ำ เฮนรี่จำไม่ได้"
+      },
+      {
+        "id": "6b35c7a8056861ea199265e6",
+        "name": "TAME",
+        "nameTh": "TAME เลี้ยงไม่เชื่อง"
+      },
+      {
+        "id": "6b35c7a8056861ea199265e7",
+        "name": "Death Whisperer: Saming the Werebeast",
+        "nameTh": "ธี่หยด สมิงเขาขวาง"
+      },
+      {
+        "id": "6b35c7a8056861ea199265e8",
+        "name": "The Confession",
+        "nameTh": "คำสารภาพของหมอผี"
+      },
+      {
+        "id": "6b35c7a8056861ea199265e9",
+        "name": "Our House",
+        "nameTh": "ข้างบ้าน"
+      }
+    ]
+  },
+  "voting.series.3": {
+    "name": "Girl Love Series of the Year",
+    "nominees": [
+      {
+        "id": "6b35c7a8d6b603cd2cdc021a",
+        "name": "PLS Love",
+        "nameTh": "รักได้ไหม"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc021b",
+        "name": "Fulfill",
+        "nameTh": "รักเติมเต็ม"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc021c",
+        "name": "The Water",
+        "nameTh": "นทีร้อยเล่ห์"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc021d",
+        "name": "Broken of love",
+        "nameTh": "หัวใจช้ำรัก"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc021e",
+        "name": "Khom Khlang",
+        "nameTh": "ข่มขลัง"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc021f",
+        "name": "Hometown Romance",
+        "nameTh": "คุณแฟนบ้านนอก"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc0220",
+        "name": "The Fire",
+        "nameTh": "โซ่รักอัคนี"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc0221",
+        "name": "In Love Forever",
+        "nameTh": "วาดฝันวันวิวาห์"
+      }
+    ]
+  },
+  "voting.series.4": {
+    "name": "Couple of the Year",
+    "nominees": [
+      {
+        "id": "6b35c7a8d6b603cd2cdc020a",
+        "name": "Lina Lalina / Mew Natcha",
+        "nameTh": "ลีน่า ลลินา / หมิว ณัชชา"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc020b",
+        "name": "Yin Anan / War Wanarat",
+        "nameTh": "หยิ่น อานันท์ / วอร์ วนรัตน์"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc020c",
+        "name": "Bank Artit / Copter Nuntapong",
+        "nameTh": "แบงค์ อาทิตย์ / คอปเตอร์ นันทพงศ์"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc020d",
+        "name": "Engfa Waraha / Charlotte Austin",
+        "nameTh": "อิงฟ้า วราหะ / ชาล็อต ออสติน"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc020e",
+        "name": "Auau Thanapoom / Save Worapong",
+        "nameTh": "อู๋อู๋ ธนภูมิ / เซฟ วรพงษ์"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc020f",
+        "name": "Teetee Wanpichit / Por Supakarn",
+        "nameTh": "ตี๋ตี๋ วันพิชิต / ป๋อ ศุภการ"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc0210",
+        "name": "Bint Sireethorn / Puinune Warangsiri",
+        "nameTh": "บิ๊นท์ สิรีธร / ปุยนุ่น วรางค์ศิริ"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc0211",
+        "name": "Tee Bunyakiet / Heng Tatpong",
+        "nameTh": "ตี๋ บุญยเกียรติ / เฮง ทัตพงศ์"
+      }
+    ]
+  },
+  "voting.series.6": {
+    "name": "Series Actress of the Year 2026",
+    "nominees": [
+      {
+        "id": "6b35c7a8d6b603cd2cdc0232",
+        "name": "Engfa Waraha",
+        "nameTh": "อิงฟ้า วราหะ"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc0233",
+        "name": "Lina - Lalina Schuett",
+        "nameTh": "ลีน่า - ลลินา ชูเอ็ทท์"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc0234",
+        "name": "Charlotte Austin",
+        "nameTh": "ชาล็อต ออสติน"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc0235",
+        "name": "Bint - Sireethorn Leearamwat",
+        "nameTh": "บิ๊นท์ - สิรีธร ลีห์อร่ามวัฒน์"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc0236",
+        "name": "Puinune - Warangsiri Thanajarasworapat",
+        "nameTh": "ปุยนุ่น - วรางค์ศิริ ธนจรัสวรภัทร์"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc0237",
+        "name": "Earnearn - Fatima Dechawaleekul",
+        "nameTh": "เอินเอิน - ฟาติมา เดชะวลีกุล"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc0238",
+        "name": "Orm Kornnaphat Sethratanapong",
+        "nameTh": "ออม กรณ์นภัส เศรษฐรัตนพงศ์"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc0239",
+        "name": "Lingling - Sirilak Kwong",
+        "nameTh": "หลิงหลิง - ศิริลักษณ์ คอง"
+      }
+    ]
+  },
+  "voting.series.8": {
+    "name": "Outstanding Thai Series on the Global Stage",
+    "nominees": [
+      {
+        "id": "6b35c7a8d6b603cd2cdc024a",
+        "name": "PLS Love",
+        "nameTh": "รักได้ไหม"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc024b",
+        "name": "The Water",
+        "nameTh": "นทีร้อยเล่ห์"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc024c",
+        "name": "Fool in Love",
+        "nameTh": "คนโง่รักเข(ล)า"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc024d",
+        "name": "Mr. Fanboy",
+        "nameTh": "รักสุดใจนายแฟนบอย"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc024e",
+        "name": "Duang with You",
+        "nameTh": "ด้วงกับเธอ"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc024f",
+        "name": "Nour",
+        "nameTh": "นูร์"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc0250",
+        "name": "Khom Khlang",
+        "nameTh": "ข่มขลัง"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc0251",
+        "name": "In Love Forever",
+        "nameTh": "วาดฝันวันวิวาห์"
+      }
+    ]
+  },
+  "voting.series.9": {
+    "name": "Outstanding Rising Star Award",
+    "nominees": [
+      {
+        "id": "6b35c7a8d6b603cd2cdc0242",
+        "name": "Mew - Natcha Techamongkalapiwat",
+        "nameTh": "หมิว - ณัชชา เตชะมงคลาภิวัฒน์"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc0243",
+        "name": "Charlotte Austin",
+        "nameTh": "ชาล็อต ออสติน"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc0244",
+        "name": "Bank - Artit Tangwiboonpanit",
+        "nameTh": "แบงค์ - อาทิตย์ ตั้งวิบูลย์พาณิชย์"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc0245",
+        "name": "Lina - Lalina Schuett",
+        "nameTh": "ลีน่า - ลลินา ชูเอ็ทท์"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc0246",
+        "name": "Auau - Thanapoom Sethasitthikul",
+        "nameTh": "อู๋อู๋ - ธนภูมิ เศรษฐสิทธิกุล"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc0247",
+        "name": "Save - Worapong Waloh",
+        "nameTh": "เซฟ - วรพงษ์ วาเลาะ"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc0248",
+        "name": "James - Supamongkon Wongwisut",
+        "nameTh": "เจมส์ - ศุภมงคล วงศ์วิสุทธิ์"
+      },
+      {
+        "id": "6b35c7a8d6b603cd2cdc0249",
+        "name": "Tee - Bunyakiet Wongsajam",
+        "nameTh": "ตี๋ - บุญยเกียรติ วงค์ษาแจ่ม"
+      }
+    ]
+  }
+}
