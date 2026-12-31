@@ -144,6 +144,19 @@
     font-size: 12px;
   }
 
+  /* Total view: highlight key comparison columns */
+  td.col-weblive { background: #eaf2ff; }
+  tbody tr:nth-child(even) td.col-weblive { background: #ddeaff; }
+  th.col-weblive { background: #d7e6ff; }
+
+  td.col-linepct { background: #eafaf0; }
+  tbody tr:nth-child(even) td.col-linepct { background: #ddf3e4; }
+  th.col-linepct { background: #d2f0dd; }
+
+  td.col-final { background: #fff6da; }
+  tbody tr:nth-child(even) td.col-final { background: #ffefbd; }
+  th.col-final { background: #fbe8a6; }
+
   .mode-hint {
     margin: 8px 0 4px;
     padding: 8px 12px;
@@ -1020,10 +1033,10 @@ function renderTotalCategory(catKey, pollId, siteRows, poll, webLiveRows, siteLa
           <th class="nominee-column">Nominee</th>
           <th class="hour-start">Website snapshot (votes / total) - ${esc(siteLabel || "—")}</th>
           <th>Website snapshot %</th>
-          <th class="hour-start">Website live %</th>
+          <th class="hour-start col-weblive">Website live %</th>
           <th class="hour-start">Line (votes / total)</th>
-          <th>Line %</th>
-          <th class="hour-start">Final</th>
+          <th class="col-linepct">Line %</th>
+          <th class="hour-start col-final">Final</th>
         </tr>
       </thead>
       <tbody>
@@ -1033,17 +1046,17 @@ function renderTotalCategory(catKey, pollId, siteRows, poll, webLiveRows, siteLa
             <td>${esc(r.name)}</td>
             <td class="hour-start">${r.site == null ? "—" : `${fmt(r.site)} / ${fmt(siteSum)}`}</td>
             <td>${pct2(r.sitePct)}</td>
-            <td class="hour-start">${pct2(r.webPct)}</td>
+            <td class="hour-start col-weblive">${pct2(r.webPct)}</td>
             <td class="hour-start">${r.line == null ? "—" : `${fmt(r.line)} / ${fmt(lineSum)}`}</td>
-            <td>${pct2(r.linePct)}</td>
-            <td class="hour-start"><b>${pct2(r.final)}</b></td>
+            <td class="col-linepct">${pct2(r.linePct)}</td>
+            <td class="hour-start col-final"><b>${pct2(r.final)}</b></td>
           </tr>`).join("")}
         <tr>
           <td></td><td><b>Total</b></td>
           <td class="hour-start"><b>${fmt(siteSum)}</b></td><td>100.00%</td>
-          <td class="hour-start"><b>${pct2(webPctSum)}</b></td>
-          <td class="hour-start"><b>${fmt(lineSum)}</b></td><td>100.00%</td>
-          <td class="hour-start"><b>100.00%</b></td>
+          <td class="hour-start col-weblive"><b>${pct2(webPctSum)}</b></td>
+          <td class="hour-start"><b>${fmt(lineSum)}</b></td><td class="col-linepct">100.00%</td>
+          <td class="hour-start col-final"><b>100.00%</b></td>
         </tr>
       </tbody>
     </table>
