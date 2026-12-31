@@ -1299,7 +1299,7 @@ async function load() {
   } finally {
     if (liveFallback) {
       banner.textContent =
-        `Live data unavailable (${liveFallback.error}). Showing the latest saved snapshot: ${liveFallback.label}.`;
+        `Website tboawardsvote.com unavailable, the latest saved snapshot: ${liveFallback.label.replace(/ Snapshot$/, "")}, new website percentage come from https://thaiboxofficeawards.com/`;
       banner.style.display = "block";
     }
   }
