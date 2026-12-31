@@ -202,12 +202,21 @@ async function fetchJSON(url) {
 
 // The site now serves candidates via the v2 list endpoint and public
 // tallies via the getPublicTally function. Free votes are no longer public.
-const [candPage, publicTally] = await Promise.all([
-  fetchJSON(
-    `${BASE}/VoteCandidate/v2/list?q=${encodeURIComponent('{"active":true}')}&limit=500&sort=-created_date`
-  ),
-  fetchJSON(FUNCTIONS_URL + "/getPublicTally")
-]);
+let candPage, publicTally;
+
+try {
+  [candPage, publicTally] = await Promise.all([
+    fetchJSON(
+      `${BASE}/VoteCandidate/v2/list?q=${encodeURIComponent('{"active":true}')}&limit=500&sort=-created_date`
+    ),
+    fetchJSON(FUNCTIONS_URL + "/getPublicTally")
+  ]);
+} catch (e) {
+  // Don't save a snapshot without real tallies; keep the existing data and
+  // let the workflow succeed so the next scheduled run can retry.
+  console.warn(`::warning::API unavailable, snapshot skipped: ${e.message}`);
+  process.exit(0);
+}
 
 const cands = candPage?.items;
 
