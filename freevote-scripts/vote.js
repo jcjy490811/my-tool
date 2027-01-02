@@ -169,8 +169,10 @@ export async function castVotes(page, selections) {
 
 async function processEmail(email, index, displayName, selections) {
   // const { chromium } = await import("playwright");
-  const { chromium } = await import("patchright");
-
+  // const { chromium } = await import("patchright");
+  const patchrightMod = await import("patchright");
+  const chromium = patchrightMod.chromium || patchrightMod.default?.chromium;
+  
   // A separate persistent profile per email keeps each voter's registration
   // state and verification session from clobbering another's.
   const context = await chromium.launchPersistentContext(`./chrome_profile/email-${index}`, {
