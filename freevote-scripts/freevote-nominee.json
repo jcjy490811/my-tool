@@ -19,16 +19,6 @@
       }
     ]
   },
-  "voting.movie.6": {
-    "name": "Ensemble Cast of the Year (Movies)",
-    "nominees": [
-      {
-        "id": "6b35d65f731475ccc566a832",
-        "name": "Her in frame",
-        "nameTh": "เธอในภาพนั้น"
-      }
-    ]
-  },
   "voting.series.3": {
     "name": "Girl Love Series of the Year",
     "nominees": [
