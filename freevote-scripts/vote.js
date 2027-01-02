@@ -72,8 +72,6 @@ export async function waitForSubmission(page, button, timeout = 10 * 1000) {
 export async function register(page, email, displayName) {
   await page.goto(SITE_URL, { waitUntil: "domcontentloaded" });
   await page.mouse.move(200, 300);
-  await page.waitForTimeout(800);
-  await page.mouse.wheel(0, 400);
 
   await page.getByPlaceholder(/^(Display name|ชื่อที่ใช้แสดง)$/).fill(displayName);
   await page.getByPlaceholder(/^(Email or phone number|อีเมลหรือเบอร์โทร)$/).fill(email);
@@ -143,24 +141,26 @@ async function main() {
     await readJSON("../website-nominee-map.json"),
     await readJSON("../freevote-nominee-map.json")
   );
-  const { chromium } = await import("playwright");
-  
-  const browser = await chromium.launch({
-    channel: 'chrome',
-    headless: false
-  });
+  // const { chromium } = await import("playwright");
+  const { chromium } = await import("patchright");
+
+  // Use launchPersistentContext instead of launch + newContext
+  const context = await chromium.launchPersistentContext("./chrome_profile", {
+    channel: "chrome",
+    headless: false,
+    noViewport: true,
+  }); 
 
   try {
-    const context = await browser.newContext();
-    const page = await context.newPage();
-    //const page = await browser.newPage();
-    page.setDefaultTimeout(6000000);
+  // Persistent contexts open with a default tab; reuse it instead of opening a blank one
+  const page = context.pages()[0] || (await context.newPage());
+  page.setDefaultTimeout(6000000);
 
     await register(page, email, displayName);
     await castVotes(page, selections);
 
   } finally {
-    await browser.close();
+    await context.close();
   }
 }
 
