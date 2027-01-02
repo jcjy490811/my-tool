@@ -1,3 +1,4 @@
 py-scripts/__pycache__/extract_codes.cpython-312.pyc
 py-scripts/__pycache__/get_refresh_token.cpython-312.pyc
 py-scripts/__pycache__/read_emails.cpython-312.pyc
+freevote-scripts/chrome_profile/*
