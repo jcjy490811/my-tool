@@ -3,35 +3,35 @@
     {
       "id": "6b35c7a8d6b603cd2cdc020a",
       "name": "Lina Lalina / Mew Natcha",
-      "share": 53.62
+      "share": 53.62,
+      "freePoints": 50277,
+      "freeVoteShare": 24.44
     },
     {
       "id": "6b35c7a8d6b603cd2cdc020b",
       "name": "Yin Anan / War Wanarat",
-      "share": 15.85,
-      "freePoints": 68087,
-      "freeVoteShare": 33.45
+      "share": 15.86,
+      "freePoints": 69012,
+      "freeVoteShare": 33.55
     },
     {
       "id": "6b35c7a8d6b603cd2cdc020c",
       "name": "Bank Artit / Copter Nuntapong",
       "share": 15.48,
-      "freePoints": 55213,
-      "freeVoteShare": 27.12
+      "freePoints": 55644,
+      "freeVoteShare": 27.05
     },
     {
       "id": "6b35c7a8d6b603cd2cdc020d",
       "name": "Engfa Waraha / Charlotte Austin",
       "share": 7.63,
-      "freePoints": 28515,
-      "freeVoteShare": 14.01
+      "freePoints": 28690,
+      "freeVoteShare": 13.95
     },
     {
       "id": "6b35c7a8d6b603cd2cdc020e",
       "name": "Auau Thanapoom / Save Worapong",
-      "share": 4.12,
-      "freePoints": 1175,
-      "freeVoteShare": 0.58
+      "share": 4.12
     },
     {
       "id": "6b35c7a8d6b603cd2cdc020f",
@@ -42,7 +42,7 @@
       "id": "6b35c7a8d6b603cd2cdc0210",
       "name": "Bint Sireethorn / Puinune Warangsiri",
       "share": 0.66,
-      "freePoints": 385,
+      "freePoints": 390,
       "freeVoteShare": 0.19
     },
     {
@@ -57,44 +57,42 @@
     {
       "id": "6b35c7a8d6b603cd2cdc021a",
       "name": "PLS Love",
-      "share": 59.59,
-      "freePoints": 50394,
-      "freeVoteShare": 63.43
+      "share": 59.59
     },
     {
       "id": "6b35c7a8d6b603cd2cdc021b",
       "name": "Fulfill",
       "share": 28.59,
       "freePoints": 1430,
-      "freeVoteShare": 1.8
+      "freeVoteShare": 1.78
     },
     {
       "id": "6b35c7a8d6b603cd2cdc021c",
       "name": "The Water",
       "share": 7.37,
-      "freePoints": 20330,
-      "freeVoteShare": 25.59
+      "freePoints": 20450,
+      "freeVoteShare": 25.5
     },
     {
       "id": "6b35c7a8d6b603cd2cdc021d",
       "name": "Broken of love",
       "share": 1.57,
       "freePoints": 291,
-      "freeVoteShare": 0.37
+      "freeVoteShare": 0.36
     },
     {
       "id": "6b35c7a8d6b603cd2cdc021e",
       "name": "Khom Khlang",
       "share": 1.38,
-      "freePoints": 3325,
-      "freeVoteShare": 4.19
+      "freePoints": 3355,
+      "freeVoteShare": 4.18
     },
     {
       "id": "6b35c7a8d6b603cd2cdc021f",
       "name": "Hometown Romance",
       "share": 0.9,
       "freePoints": 960,
-      "freeVoteShare": 1.21
+      "freeVoteShare": 1.2
     },
     {
       "id": "6b35c7a8d6b603cd2cdc0220",
@@ -106,37 +104,33 @@
     {
       "id": "6b35c7a8d6b603cd2cdc0221",
       "name": "In Love Forever",
-      "share": 0.23
+      "share": 0.23,
+      "freePoints": 2261,
+      "freeVoteShare": 2.82
     }
   ],
   "voting.series.6": [
     {
       "id": "6b35c7a8d6b603cd2cdc0232",
       "name": "Engfa Waraha",
-      "share": 38.22,
-      "freePoints": 50705,
-      "freeVoteShare": 22.12
+      "share": 38.22
     },
     {
       "id": "6b35c7a8d6b603cd2cdc0234",
       "name": "Charlotte Austin",
-      "share": 31.28,
-      "freePoints": 124713,
-      "freeVoteShare": 54.4
+      "share": 31.28
     },
     {
       "id": "6b35c7a8d6b603cd2cdc0233",
       "name": "Lina - Lalina Schuett",
-      "share": 28.92,
-      "freePoints": 47633,
-      "freeVoteShare": 20.78
+      "share": 28.92
     },
     {
       "id": "6b35c7a8d6b603cd2cdc0235",
       "name": "Bint - Sireethorn Leearamwat",
       "share": 0.53,
       "freePoints": 1435,
-      "freeVoteShare": 0.63
+      "freeVoteShare": 0.62
     },
     {
       "id": "6b35c7a8d6b603cd2cdc0236",
@@ -149,8 +143,8 @@
       "id": "6b35c7a8d6b603cd2cdc0237",
       "name": "Earnearn - Fatima Dechawaleekul",
       "share": 0.3,
-      "freePoints": 1690,
-      "freeVoteShare": 0.74
+      "freePoints": 1705,
+      "freeVoteShare": 0.73
     },
     {
       "id": "6b35c7a8d6b603cd2cdc0238",
@@ -161,29 +155,31 @@
       "id": "6b35c7a8d6b603cd2cdc0239",
       "name": "Lingling - Sirilak Kwong",
       "share": 0.2,
-      "freePoints": 1795,
-      "freeVoteShare": 0.78
+      "freePoints": 1796,
+      "freeVoteShare": 0.77
     }
   ],
   "voting.series.9": [
     {
       "id": "6b35c7a8d6b603cd2cdc0242",
       "name": "Mew - Natcha Techamongkalapiwat",
-      "share": 40.07
+      "share": 40.07,
+      "freePoints": 48797,
+      "freeVoteShare": 14.63
     },
     {
       "id": "6b35c7a8d6b603cd2cdc0243",
       "name": "Charlotte Austin",
       "share": 30.26,
-      "freePoints": 125515,
-      "freeVoteShare": 37.98
+      "freePoints": 127365,
+      "freeVoteShare": 38.19
     },
     {
       "id": "6b35c7a8d6b603cd2cdc0244",
       "name": "Bank - Artit Tangwiboonpanit",
       "share": 17.22,
-      "freePoints": 153469,
-      "freeVoteShare": 46.44
+      "freePoints": 154033,
+      "freeVoteShare": 46.19
     },
     {
       "id": "6b35c7a8d6b603cd2cdc0245",
@@ -196,7 +192,7 @@
       "id": "6b35c7a8d6b603cd2cdc0246",
       "name": "Auau - Thanapoom Sethasitthikul",
       "share": 3.72,
-      "freePoints": 1095,
+      "freePoints": 1100,
       "freeVoteShare": 0.33
     },
     {
@@ -210,7 +206,7 @@
       "id": "6b35c7a8d6b603cd2cdc0248",
       "name": "James - Supamongkon Wongwisut",
       "share": 0.23,
-      "freePoints": 245,
+      "freePoints": 250,
       "freeVoteShare": 0.07
     },
     {
@@ -225,26 +221,30 @@
     {
       "id": "6b35c7a8d6b603cd2cdc024a",
       "name": "PLS Love",
-      "share": 66.15
+      "share": 66.15,
+      "freePoints": 45343,
+      "freeVoteShare": 44.91
     },
     {
       "id": "6b35c7a8d6b603cd2cdc024b",
       "name": "The Water",
       "share": 11.78,
-      "freePoints": 17220,
-      "freeVoteShare": 17.25
+      "freePoints": 17340,
+      "freeVoteShare": 17.18
     },
     {
       "id": "6b35c7a8d6b603cd2cdc024c",
       "name": "Fool in Love",
-      "share": 10.89
+      "share": 10.89,
+      "freePoints": 33882,
+      "freeVoteShare": 33.56
     },
     {
       "id": "6b35c7a8d6b603cd2cdc024d",
       "name": "Mr. Fanboy",
       "share": 5.78,
       "freePoints": 1105,
-      "freeVoteShare": 1.11
+      "freeVoteShare": 1.09
     },
     {
       "id": "6b35c7a8d6b603cd2cdc024e",
@@ -257,22 +257,22 @@
       "id": "6b35c7a8d6b603cd2cdc024f",
       "name": "Nour",
       "share": 1.42,
-      "freePoints": 270,
+      "freePoints": 275,
       "freeVoteShare": 0.27
     },
     {
       "id": "6b35c7a8d6b603cd2cdc0250",
       "name": "Khom Khlang",
       "share": 0.65,
-      "freePoints": 840,
+      "freePoints": 850,
       "freeVoteShare": 0.84
     },
     {
       "id": "6b35c7a8d6b603cd2cdc0251",
       "name": "In Love Forever",
       "share": 0.27,
-      "freePoints": 1665,
-      "freeVoteShare": 1.67
+      "freePoints": 1670,
+      "freeVoteShare": 1.65
     }
   ],
   "voting.movie.0": [
@@ -280,29 +280,29 @@
       "id": "6b35c7a8d6b603cd2cdc0252",
       "name": "Her in frame",
       "share": 69.9,
-      "freePoints": 37048,
-      "freeVoteShare": 77.83
+      "freePoints": 37409,
+      "freeVoteShare": 77.89
     },
     {
       "id": "6b35c7a8d6b603cd2cdc0253",
       "name": "Possessed",
       "share": 17.01,
-      "freePoints": 1555,
-      "freeVoteShare": 3.27
+      "freePoints": 1560,
+      "freeVoteShare": 3.25
     },
     {
       "id": "6b35c7a8d6b603cd2cdc0254",
       "name": "Inherit",
       "share": 7.24,
       "freePoints": 2405,
-      "freeVoteShare": 5.05
+      "freeVoteShare": 5.01
     },
     {
       "id": "6b35c7a8d6b603cd2cdc0255",
       "name": "The Stain",
       "share": 4.98,
-      "freePoints": 3005,
-      "freeVoteShare": 6.31
+      "freePoints": 3020,
+      "freeVoteShare": 6.29
     },
     {
       "id": "6b35c7a8d6b603cd2cdc0256",
@@ -313,8 +313,8 @@
       "id": "6b35c7a8d6b603cd2cdc0257",
       "name": "TAME",
       "share": 0.2,
-      "freePoints": 1190,
-      "freeVoteShare": 2.5
+      "freePoints": 1210,
+      "freeVoteShare": 2.52
     },
     {
       "id": "6b35c7a8d6b603cd2cdc0258",
@@ -325,8 +325,8 @@
       "id": "6b35c7a8d6b603cd2cdc0259",
       "name": "Our House",
       "share": 0.19,
-      "freePoints": 1225,
-      "freeVoteShare": 2.57
+      "freePoints": 1245,
+      "freeVoteShare": 2.59
     }
   ],
   "voting.movie.2": [
@@ -334,43 +334,43 @@
       "id": "6b35c7a8056861ea199265d2",
       "name": "The Stain - Engfa Waraha",
       "share": 54.93,
-      "freePoints": 49860,
-      "freeVoteShare": 50.28
+      "freePoints": 50235,
+      "freeVoteShare": 50.18
     },
     {
       "id": "6b35c7a8056861ea199265d3",
       "name": "Her in frame - Lalina Schuett",
       "share": 37.36,
-      "freePoints": 44602,
-      "freeVoteShare": 44.98
+      "freePoints": 45168,
+      "freeVoteShare": 45.12
     },
     {
       "id": "6b35c7a8056861ea199265d4",
       "name": "Possessed - Eisaya Hosuwan",
       "share": 7.03,
       "freePoints": 1015,
-      "freeVoteShare": 1.02
+      "freeVoteShare": 1.01
     },
     {
       "id": "6b35c7a8056861ea199265d5",
       "name": "Henry's First Dates - Nicha Yontararak",
       "share": 0.2,
-      "freePoints": 600,
-      "freeVoteShare": 0.61
+      "freePoints": 605,
+      "freeVoteShare": 0.6
     },
     {
       "id": "6b35c7a8056861ea199265d6",
       "name": "Elae Airy in Busan - Atcharee Srisuk",
       "share": 0.15,
       "freePoints": 315,
-      "freeVoteShare": 0.32
+      "freeVoteShare": 0.31
     },
     {
       "id": "6b35c7a8056861ea199265d7",
       "name": "TAME - Pimmada Jaisakserm",
       "share": 0.14,
       "freePoints": 1070,
-      "freeVoteShare": 1.08
+      "freeVoteShare": 1.07
     },
     {
       "id": "6b35c7a8056861ea199265d8",
@@ -381,8 +381,8 @@
       "id": "6b35c7a8056861ea199265d9",
       "name": "Our House - Saranrat Phueakpipat",
       "share": 0.06,
-      "freePoints": 920,
-      "freeVoteShare": 0.93
+      "freePoints": 925,
+      "freeVoteShare": 0.92
     }
   ],
   "voting.movie.6": [
@@ -396,42 +396,42 @@
       "name": "Inherit",
       "share": 14.53,
       "freePoints": 1620,
-      "freeVoteShare": 4.16
+      "freeVoteShare": 4.12
     },
     {
       "id": "6b35c7a8056861ea199265e4",
       "name": "The Stain",
       "share": 5.04,
-      "freePoints": 1910,
-      "freeVoteShare": 4.91
+      "freePoints": 1915,
+      "freeVoteShare": 4.87
     },
     {
       "id": "6b35c7a8056861ea199265e5",
       "name": "Henry's First Dates",
       "share": 0.2,
-      "freePoints": 435,
+      "freePoints": 440,
       "freeVoteShare": 1.12
     },
     {
       "id": "6b35c7a8056861ea199265e6",
       "name": "TAME",
       "share": 0.15,
-      "freePoints": 945,
-      "freeVoteShare": 2.43
+      "freePoints": 950,
+      "freeVoteShare": 2.42
     },
     {
       "id": "6b35c7a8056861ea199265e7",
       "name": "Death Whisperer: Saming the Werebeast",
       "share": 0.05,
       "freePoints": 865,
-      "freeVoteShare": 2.22
+      "freeVoteShare": 2.2
     },
     {
       "id": "6b35c7a8056861ea199265e8",
       "name": "The Confession",
       "share": 0.04,
-      "freePoints": 1225,
-      "freeVoteShare": 3.15
+      "freePoints": 1230,
+      "freeVoteShare": 3.13
     },
     {
       "id": "6b35c7a8056861ea199265e9",
