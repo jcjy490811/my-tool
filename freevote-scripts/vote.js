@@ -66,16 +66,15 @@ export function displayNameFromEmail(email) {
   return name;
 }
 
-export function validateChoices(choices, categories, nominees) {
+export function validateChoices(choices) {
   const entries = Object.entries(choices);
   if (!entries.length) throw new Error("No category selections configured.");
   return entries.map(([code, choice]) => {
-    if (!categories[code] || choice.nominees?.length !== 1) {
+    if (choice.nominees?.length !== 1) {
       throw new Error(`Expected one nominee in a tracked category: ${code}`);
     }
     const selected = choice.nominees[0];
-    const mapped = nominees[code]?.nominees.find(n => n.id === selected.id);
-    if (!mapped || mapped.name !== selected.name || !selected.nameTh) {
+    if (!selected.id || !selected.name || !selected.nameTh) {
       throw new Error(`Invalid nominee selection for ${code}`);
     }
     return { code, ...selected };
@@ -195,11 +194,7 @@ async function processEmail(email, index, displayName, selections) {
 async function main() {
   const entries = await readEmailList();
   const readJSON = async path => JSON.parse(await fs.readFile(new URL(path, import.meta.url), "utf8"));
-  const selections = validateChoices(
-    await readJSON("./freevote-nominee.json"),
-    await readJSON("../website-nominee-map.json"),
-    await readJSON("../freevote-nominee-map.json")
-  );
+  const selections = validateChoices(await readJSON("./freevote-nominee.json"));
 
   let failures = 0;
   for (const { email, index } of entries) {

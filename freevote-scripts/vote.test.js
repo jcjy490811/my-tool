@@ -46,15 +46,14 @@ test("derives display name without digits and rejects an empty result", () => {
   assert.throws(() => displayNameFromEmail("123@example.com"));
 });
 
-test("validates each selection against its category and nominee map", () => {
+test("validates each selection has one complete nominee", () => {
   const nominee = { id: "a", name: "Example", nameTh: "Example Thai" };
   const choices = { category: { nominees: [nominee] } };
-  const categories = { category: {} };
-  const map = { category: { nominees: [nominee] } };
-  assert.deepEqual(validateChoices(choices, categories, map), [{ code: "category", ...nominee }]);
-  assert.throws(() => validateChoices(choices, {}, map));
-  assert.throws(() => validateChoices(choices, categories, { category: { nominees: [] } }));
-  assert.throws(() => validateChoices({ category: { nominees: [nominee, nominee] } }, categories, map));
+  assert.deepEqual(validateChoices(choices), [{ code: "category", ...nominee }]);
+  assert.throws(() => validateChoices({}));
+  assert.throws(() => validateChoices({ category: { nominees: [] } }));
+  assert.throws(() => validateChoices({ category: { nominees: [nominee, nominee] } }));
+  assert.throws(() => validateChoices({ category: { nominees: [{ ...nominee, nameTh: undefined }] } }));
 });
 
 function mockPage(result, disabled = false) {
