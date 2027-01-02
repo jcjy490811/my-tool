@@ -1,0 +1,82 @@
+{
+  "voting.movie.0": {
+    "name": "Thai Movie of the Year",
+    "nominees": [
+      {
+        "id": "6b35d65f731475ccc566a802",
+        "name": "Her in frame",
+        "nameTh": "เธอในภาพนั้น"
+      }
+    ]
+  },
+  "voting.movie.2": {
+    "name": "Actress of the Year (Movies)",
+    "nominees": [
+      {
+        "id": "6b35d65f731475ccc566a823",
+        "name": "Her in frame - Lalina Schuett",
+        "nameTh": "เธอในภาพนั้น · ลลินา ชูเอ็ทท์"
+      }
+    ]
+  },
+  "voting.movie.6": {
+    "name": "Ensemble Cast of the Year (Movies)",
+    "nominees": [
+      {
+        "id": "6b35d65f731475ccc566a832",
+        "name": "Her in frame",
+        "nameTh": "เธอในภาพนั้น"
+      }
+    ]
+  },
+  "voting.series.3": {
+    "name": "Girl Love Series of the Year",
+    "nominees": [
+      {
+        "id": "6b35d65f731475ccc566a7ca",
+        "name": "PLS Love",
+        "nameTh": "รักได้ไหม"
+      }
+    ]
+  },
+  "voting.series.4": {
+    "name": "Couple of the Year",
+    "nominees": [
+      {
+        "id": "6b35d65f731475ccc566a7ba",
+        "name": "Lina Lalina / Mew Natcha",
+        "nameTh": "ลีน่า ลลินา / หมิว ณัชชา"
+      }
+    ]
+  },
+  "voting.series.6": {
+    "name": "Series Actress of the Year 2026",
+    "nominees": [
+      {
+        "id": "6b35d65f731475ccc566a7e3",
+        "name": "Lina - Lalina Schuett",
+        "nameTh": "ลีน่า - ลลินา ชูเอ็ทท์"
+      }
+    ]
+  },
+  "voting.series.8": {
+    "name": "Outstanding Thai Series on the Global Stage",
+    "nominees": [
+      {
+        "id": "6b35d65f731475ccc566a7fa",
+        "name": "PLS Love",
+        "nameTh": "รักได้ไหม"
+      }
+    ]
+  },
+  "voting.series.9": {
+    "name": "Outstanding Rising Star Award",
+    "nominees": [
+      {
+        "id": "6b35d65f731475ccc566a7f2",
+        "name": "Mew - Natcha Techamongkalapiwat",
+        "nameTh": "หมิว - ณัชชา เตชะมงคลาภิวัฒน์"
+      }
+    ]
+  }
+}

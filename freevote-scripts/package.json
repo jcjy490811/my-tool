@@ -1,0 +1,12 @@
+{
+  "name": "freevote-scripts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "vote": "node vote.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "playwright": "^1.66.0"
+  }
+}
