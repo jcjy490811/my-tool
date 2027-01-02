@@ -8,8 +8,7 @@ const SITE_URL = "https://freevotetbo.com/";
 export const REGISTER_BUTTON_NAME = /^(Register and vote|ลงทะเบียนแล้วโหวต)\.?$/i;
 export const CONFIRM_BUTTON_NAME = /^(Confirm vote for this category|ยืนยันการโหวตสาขานี้)\.?$/;
 
-export async function readEmail(env = process.env, readFile = fs.readFile) {
-  if (env.FREEVOTE_EMAIL?.trim()) return env.FREEVOTE_EMAIL.trim();
+async function readEmailFile(readFile) {
   let text;
   try {
     text = await readFile(new URL("./email.json", import.meta.url), "utf8");
@@ -30,11 +29,33 @@ export async function readEmail(env = process.env, readFile = fs.readFile) {
       !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim()) || email.trim().length > 200)) {
     throw new Error("email.json must contain email strings, one per line or in a JSON array.");
   }
+  return emails.map(email => email.trim());
+}
+
+export async function readEmail(env = process.env, readFile = fs.readFile) {
+  if (env.FREEVOTE_EMAIL?.trim()) return env.FREEVOTE_EMAIL.trim();
+  const emails = await readEmailFile(readFile);
   const index = Number(env.FREEVOTE_EMAIL_INDEX ?? "1");
   if (!Number.isInteger(index) || index < 1 || index > emails.length) {
     throw new Error(`FREEVOTE_EMAIL_INDEX must be between 1 and ${emails.length}.`);
   }
-  return emails[index - 1].trim();
+  return emails[index - 1];
+}
+
+// Returns every email to process this run, each paired with its 1-based
+// position in email.json (used to keep a stable, per-email Chrome profile).
+// FREEVOTE_EMAIL or FREEVOTE_EMAIL_INDEX restrict the run to a single email.
+export async function readEmailList(env = process.env, readFile = fs.readFile) {
+  if (env.FREEVOTE_EMAIL?.trim()) return [{ email: env.FREEVOTE_EMAIL.trim(), index: 1 }];
+  const emails = await readEmailFile(readFile);
+  if (env.FREEVOTE_EMAIL_INDEX != null) {
+    const index = Number(env.FREEVOTE_EMAIL_INDEX);
+    if (!Number.isInteger(index) || index < 1 || index > emails.length) {
+      throw new Error(`FREEVOTE_EMAIL_INDEX must be between 1 and ${emails.length}.`);
+    }
+    return [{ email: emails[index - 1], index }];
+  }
+  return emails.map((email, i) => ({ email, index: i + 1 }));
 }
 
 export function displayNameFromEmail(email) {
@@ -135,42 +156,62 @@ export async function castVotes(page, selections) {
   }
 }
 
+async function processEmail(email, index, displayName, selections) {
+  // const { chromium } = await import("playwright");
+  const { chromium } = await import("patchright");
+
+  // A separate persistent profile per email keeps each voter's registration
+  // state and verification session from clobbering another's.
+  const context = await chromium.launchPersistentContext(`./chrome_profile/email-${index}`, {
+    channel: "chrome",
+    headless: false,
+    noViewport: true,
+  });
+
+  try {
+    // Persistent contexts open with a default tab; reuse it instead of opening a blank one
+    const page = context.pages()[0] || (await context.newPage());
+    page.setDefaultTimeout(30000);
+
+    await register(page, email, displayName);
+    await castVotes(page, selections);
+  } finally {
+    await context.close();
+  }
+}
+
 async function main() {
-  const email = await readEmail();
-  if (!email || email.length > 200 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-    throw new Error("Provide a valid email in email.json or FREEVOTE_EMAIL.");
-  }
-  const displayName = process.env.FREEVOTE_DISPLAY_NAME || displayNameFromEmail(email);
-  if (!displayName.trim() || displayName.length > 120) {
-    throw new Error("Display name must be between 1 and 120 characters.");
-  }
+  const entries = await readEmailList();
   const readJSON = async path => JSON.parse(await fs.readFile(new URL(path, import.meta.url), "utf8"));
   const selections = validateChoices(
     await readJSON("./freevote-nominee.json"),
     await readJSON("../website-nominee-map.json"),
     await readJSON("../freevote-nominee-map.json")
   );
-  // const { chromium } = await import("playwright");
-  const { chromium } = await import("patchright");
 
-  // Use launchPersistentContext instead of launch + newContext
-  const context = await chromium.launchPersistentContext("./chrome_profile", {
-    channel: "chrome",
-    headless: false,
-    noViewport: true,
-  }); 
-
-  try {
-  // Persistent contexts open with a default tab; reuse it instead of opening a blank one
-  const page = context.pages()[0] || (await context.newPage());
-  page.setDefaultTimeout(30000);
-
-    await register(page, email, displayName);
-    await castVotes(page, selections);
-
-  } finally {
-    await context.close();
+  let failures = 0;
+  for (const { email, index } of entries) {
+    if (!email || email.length > 200 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      console.error(`Skipping email #${index}: invalid email address.`);
+      failures++;
+      continue;
+    }
+    const displayName = process.env.FREEVOTE_DISPLAY_NAME || displayNameFromEmail(email);
+    if (!displayName.trim() || displayName.length > 120) {
+      console.error(`Skipping email #${index}: invalid display name.`);
+      failures++;
+      continue;
+    }
+    if (entries.length > 1) console.log(`=== Processing email #${index} of ${entries.length} ===`);
+    try {
+      await processEmail(email, index, displayName, selections);
+    } catch (error) {
+      const message = error.message.replace(/https:\/\/freevotetbo\.com\/vote\/[^\s"'<>]+/g, "[private voting link]");
+      console.error(`Voting stopped for email #${index}: ${message}`);
+      failures++;
+    }
   }
+  if (failures) process.exitCode = 1;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
