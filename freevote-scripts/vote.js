@@ -112,9 +112,21 @@ export async function register(page, email, displayName) {
   if (!(await emailField.inputValue())) await emailField.fill(email);
 
   await submit.click();
-  await page.waitForURL(url => url.origin === new URL(SITE_URL).origin &&
-    /^\/vote\/[^/]+$/.test(url.pathname));
+
+  // The site refuses to reissue a link for an email already registered on a
+  // different device, and shows this error instead of navigating anywhere.
+  const alreadyRegisteredElsewhere = page.getByText(/ลิงก์โหวตถูกออกให้แล้ว/);
+  const outcome = await Promise.race([
+    page.waitForURL(url => url.origin === new URL(SITE_URL).origin &&
+      /^\/vote\/[^/]+$/.test(url.pathname)).then(() => "navigated"),
+    alreadyRegisteredElsewhere.waitFor({ state: "visible" }).then(() => "already-registered-elsewhere")
+  ]);
+  if (outcome === "already-registered-elsewhere") {
+    console.log(`Skipping ${email}: already registered on a different device; needs the original link or a new one from the site team.`);
+    return false;
+  }
   await page.locator("#ballot-category").waitFor();
+  return true;
 }
 
 export async function castVotes(page, selections) {
@@ -173,8 +185,8 @@ async function processEmail(email, index, displayName, selections) {
     const page = context.pages()[0] || (await context.newPage());
     page.setDefaultTimeout(30000);
 
-    await register(page, email, displayName);
-    await castVotes(page, selections);
+    const registered = await register(page, email, displayName);
+    if (registered) await castVotes(page, selections);
   } finally {
     await context.close();
   }
