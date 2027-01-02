@@ -64,7 +64,6 @@ export function validateChoices(choices, categories, nominees) {
 export async function waitForSubmission(page, button, timeout = 10 * 1000) {
   await button.waitFor({ state: "visible" });
   if (await button.isEnabled()) return;
-  console.log("Submission is disabled. Complete any human-verification check manually in the browser; waiting up to 10 seconds.");
   const deadline = Date.now() + timeout;
   while (!(await button.isEnabled())) {
     if (Date.now() >= deadline) {
@@ -78,10 +77,19 @@ export async function register(page, email, displayName) {
   await page.goto(SITE_URL, { waitUntil: "domcontentloaded" });
   await page.mouse.move(200, 300);
 
-  await page.getByPlaceholder(/^(Display name|ชื่อที่ใช้แสดง)$/).fill(displayName);
-  await page.getByPlaceholder(/^(Email or phone number|อีเมลหรือเบอร์โทร)$/).fill(email);
+  const nameField = page.getByPlaceholder(/^(Display name|ชื่อที่ใช้แสดง)$/);
+  const emailField = page.getByPlaceholder(/^(Email or phone number|อีเมลหรือเบอร์โทร)$/);
+  await nameField.fill(displayName);
+  await emailField.fill(email);
+
   const submit = page.getByRole("button", { name: REGISTER_BUTTON_NAME });
   await waitForSubmission(page, submit);
+
+  // The verification widget can reset the form fields while waiting above;
+  // re-fill anything that came back empty before submitting.
+  if (!(await nameField.inputValue())) await nameField.fill(displayName);
+  if (!(await emailField.inputValue())) await emailField.fill(email);
+
   await submit.click();
   await page.waitForURL(url => url.origin === new URL(SITE_URL).origin &&
     /^\/vote\/[^/]+$/.test(url.pathname));
@@ -155,7 +163,7 @@ async function main() {
   try {
   // Persistent contexts open with a default tab; reuse it instead of opening a blank one
   const page = context.pages()[0] || (await context.newPage());
-  page.setDefaultTimeout(6000000);
+  page.setDefaultTimeout(30000);
 
     await register(page, email, displayName);
     await castVotes(page, selections);
