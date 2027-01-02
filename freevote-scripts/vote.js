@@ -3,6 +3,11 @@ import { pathToFileURL } from "node:url";
 
 const SITE_URL = "https://freevotetbo.com/";
 
+// The site appends a trailing period to these labels after hydration
+// (e.g. "Register and vote."), so both must stay optional here.
+export const REGISTER_BUTTON_NAME = /^(Register and vote|ลงทะเบียนแล้วโหวต)\.?$/i;
+export const CONFIRM_BUTTON_NAME = /^(Confirm vote for this category|ยืนยันการโหวตสาขานี้)\.?$/;
+
 export async function readEmail(env = process.env, readFile = fs.readFile) {
   if (env.FREEVOTE_EMAIL?.trim()) return env.FREEVOTE_EMAIL.trim();
   let text;
@@ -75,9 +80,7 @@ export async function register(page, email, displayName) {
 
   await page.getByPlaceholder(/^(Display name|ชื่อที่ใช้แสดง)$/).fill(displayName);
   await page.getByPlaceholder(/^(Email or phone number|อีเมลหรือเบอร์โทร)$/).fill(email);
-  const submit = page.getByRole("button", {
-    name: /^(Register and vote|ลงทะเบียนแล้วโหวต)$/i
-  });
+  const submit = page.getByRole("button", { name: REGISTER_BUTTON_NAME });
   await waitForSubmission(page, submit);
   await submit.click();
   await page.waitForURL(url => url.origin === new URL(SITE_URL).origin &&
@@ -103,9 +106,7 @@ export async function castVotes(page, selections) {
     await page.getByRole("button", {
       name: new RegExp(`^\\d+\\s*${escaped}$`)
     }).click();
-    const confirm = page.getByRole("button", {
-      name: /^(Confirm vote for this category|ยืนยันการโหวตสาขานี้)$/
-    });
+    const confirm = page.getByRole("button", { name: CONFIRM_BUTTON_NAME });
     await waitForSubmission(page, confirm);
     const [response] = await Promise.all([
       page.waitForResponse(response =>
