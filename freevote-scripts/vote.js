@@ -89,7 +89,7 @@ export async function waitForSubmission(page, button, timeout = 10 * 1000) {
     if (Date.now() >= deadline) {
       throw new Error("Submission is still disabled. Complete the human-verification check before rerunning.");
     }
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(1000);
   }
 }
 
@@ -195,9 +195,11 @@ async function main() {
   const entries = await readEmailList();
   const readJSON = async path => JSON.parse(await fs.readFile(new URL(path, import.meta.url), "utf8"));
   const selections = validateChoices(await readJSON("./freevote-nominee.json"));
+  const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
   let failures = 0;
-  for (const { email, index } of entries) {
+  for (let i = 0; i < entries.length; i++) {
+    const { email, index } = entries[i];
     if (!email || email.length > 200 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
       console.error(`Skipping email #${index}: invalid email address.`);
       failures++;
@@ -217,6 +219,8 @@ async function main() {
       console.error(`Voting stopped for email #${index}: ${message}`);
       failures++;
     }
+    // Space out requests to freevotetbo.com's vote API to avoid rate_limited responses.
+    if (i < entries.length - 1) await sleep(5000);
   }
   if (failures) process.exitCode = 1;
 }
