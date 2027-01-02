@@ -11,11 +11,12 @@
 // freevotetbo.com/scoreboard is a second, unrelated site (separate base44
 // app, separate nominee-id space) tracking "free vote" standings. It is
 // also server-rendered with the same embedded-$R[]-object pattern and has
-// no client-facing API either, but it does expose a raw count:
-// `free_points` (always exactly `free_votes * 5`, a fixed per-vote weight,
-// so `free_votes` itself adds nothing `free_points` doesn't already cover)
-// and `share` (percentage, equivalent info to thaiboxofficeawards.com's
-// share but from a different voter pool).
+// no client-facing API either, but it does expose a raw score:
+// `free_points` (a weighted score derived from votes, NOT a flat multiple
+// of `free_votes` despite earlier assumption here - it can be fractional,
+// e.g. `free_points:54982.5`, and the points-per-vote ratio varies per
+// nominee) and `share` (percentage, equivalent info to
+// thaiboxofficeawards.com's share but from a different voter pool).
 //
 // This script saves hourly/daily snapshots, mirroring fetch.js's layout but
 // under data/website/ since the schema (id/name/share/freePoints/
@@ -119,8 +120,10 @@ function parseCategories(html) {
 
 // freevotetbo.com/scoreboard embeds the same kind of serialized $R[] objects,
 // e.g. `$R[171]={id:"...",name:"ราคี",rank:3,free_points:30,free_votes:6,
-// share:10.91}`. We only need free_points (= free_votes * 5, see header
-// comment) and share; free_votes/rank aren't surfaced downstream.
+// share:10.91}`. free_points is a weighted score (not a flat multiple of
+// free_votes) and can be fractional, e.g. free_points:54982.5; free_votes
+// itself is always a whole vote count. We only need free_points and share;
+// free_votes/rank aren't surfaced downstream.
 function parseFreevoteCategories(html) {
   const starts = [...html.matchAll(/\$R\[\d+\]=\{code:"(voting\.[\w.]+)"/g)]
     .map(m => ({ index: m.index, code: m[1] }));
@@ -130,7 +133,7 @@ function parseFreevoteCategories(html) {
     const body = html.slice(index, end);
 
     const nominees = [...body.matchAll(
-      /\{id:"(\w+)",name:"([^"]+)",rank:(\d+),free_points:(\d+),free_votes:(\d+),share:([\d.]+)\}/g
+      /\{id:"(\w+)",name:"([^"]+)",rank:(\d+),free_points:([\d.]+),free_votes:(\d+),share:([\d.]+)\}/g
     )].map(([, id, name, , freePoints, , share]) => ({
       id,
       name,
